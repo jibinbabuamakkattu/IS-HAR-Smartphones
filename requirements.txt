@@ -1,0 +1,6 @@
+# Planned dependencies - will be pinned to exact versions once implementation starts
+numpy
+pandas
+scikit-learn
+torch
+matplotlib
