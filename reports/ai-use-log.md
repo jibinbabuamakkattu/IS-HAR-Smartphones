@@ -34,6 +34,19 @@ reconstructed afterward.
   throughout this project. The relevant section of the plan was rewritten after
   this check, and the mistake is recorded here rather than silently fixed.
 
+- **Mistake caught (accepted-then-corrected, not hidden):** An earlier version of
+  the colloquium plan described the TCN-GRU baseline's input as having 6 signal
+  channels. The first read of Raja Sekaran et al. (2024) came through a web-page
+  summarization tool rather than the primary PDF, and that summary was wrong. The
+  actual paper (fetched and read directly as a PDF) states the input dimension as
+  `(128, 9)` in Table 1 and Table 2 - 9 channels, not 6. The architecture
+  description in the plan was corrected to the verified 9-channel input and the
+  full hyperparameter table (filters, kernel size, dilation rates, dropout,
+  pooling size, optimizer, learning-rate schedule) was added from the same source.
+  Lesson: a tool's summary of a source is not the same as the source, and both
+  mistakes above happened because an initial description was included before being
+  checked against the primary document.
+
 ## Notes
 
 - This log will be extended during implementation with accepted/rejected code
