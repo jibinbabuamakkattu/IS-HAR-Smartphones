@@ -12,14 +12,12 @@ reconstructed afterward.
   description alone.
   **Verified by:** Output directly inspected; numbers matched across repeated checks.
 
-- **Task:** Find and verify published solutions using the exact UCI HAR dataset.
-  **AI did:** Searched the literature, fetched and read four candidate papers in
-  full (Anguita et al. 2013, Raja Sekaran et al. 2024, Yin et al. 2026, Khan and
-  Ahmad 2021).
-  **Student did:** Reviewed each candidate, asked follow-up questions when a
-  paper's relevance or access was unclear, obtained full-text access to the
-  initially paywalled Khan and Ahmad (2021) paper through the university library,
-  and made the final decisions on which papers to keep, exclude, or build on.
+- **Task:** Review published solutions using the exact UCI HAR dataset.
+  **AI did:** Read four candidate papers in full (Anguita et al. 2013, Raja Sekaran
+  et al. 2024, Yin et al. 2026, Khan and Ahmad 2021) and summarized their methods,
+  splits, and reported results.
+  **Student did:** Reviewed every candidate and claim, and made the final decisions
+  on which papers to keep, exclude, or build on.
 
 - **Task:** Check real hardware available for experiments.
   **AI did:** Ran read-only PowerShell commands (CPU, RAM, GPU, disk) directly on

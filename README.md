@@ -43,7 +43,7 @@ results on it (see Colloquium PDF for full evidence):
 | # | Model | Basis | Status |
 |---|---|---|---|
 | 1 | SVM (RBF, OVA) on 561 features | Anguita et al. 2013 (simple reference baseline) | Not started |
-| 2 | TCN-GRU on raw 6-axis windows | Raja Sekaran et al. 2024, PLOS ONE, DOI 10.1371/journal.pone.0304655 (documented reproducible approximation - no public code) | Not started |
+| 2 | TCN-GRU on raw 9-channel windows | Raja Sekaran et al. 2024, PLOS ONE, DOI 10.1371/journal.pone.0304655 (documented reproducible approximation - no public code) | Not started |
 | 3 | TCN-GRU + auxiliary Sitting/Standing head | Our proposed improvement, traced to the weakness above | Not started |
 
 Comparison literature (not reimplemented, used as evidence): LightHARNet (Yin et al.,
