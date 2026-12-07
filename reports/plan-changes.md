@@ -56,3 +56,49 @@ decided in, the colloquium plan. Entries are added as they happen.
   (planned as Phase 3) was written before the TCN-GRU models (Phase 2),
   since the SVM baseline's own tests need it. No change to what gets built,
   only to the order.
+
+## 2026-12-07 (reviewed with the student - AI proposal, accepted/rejected with reasons)
+
+Several implementation choices below were made by the AI assistant without
+asking first, then surfaced afterward for review. The student's decisions
+and stated reasons are recorded here as real AI-use-record material (not
+staged for the assignment - this is what actually happened).
+
+- **SVM tuning grid width.** AI proposal: a small 3x3 grid (C in {1,10,100},
+  gamma in {scale,0.01,0.001}), reasoning it was "fast and good enough."
+  Student's decision: **rejected as too narrow**, widened to a 5x6=30
+  combination grid (C in {0.1,1,10,100,1000}, gamma in
+  {scale,auto,0.1,0.01,0.001,0.0001}). Reason given: the assignment
+  explicitly wants the search space reported as evidence of a "reasonable,
+  documented opportunity to perform well" for every model, not only the
+  neural ones, so a thin grid would give weak evidence even though it would
+  have worked technically.
+
+- **Leakage-test hyperparameter handling.** AI proposal: use the same fixed
+  C/gamma for both the random-K-fold and subject-grouped-K-fold conditions.
+  Student's decision: **accepted**. Reason given: re-tuning separately per
+  condition would mix two effects (leakage and tuning quality) into one
+  number, making the comparison harder to argue cleanly; a single fixed
+  setting isolates the split strategy as the only variable.
+
+- **Scope of the leakage focused-test.** AI had only run the leakage test on
+  the SVM (cheaper, already showed a 6.3pp gap). Student's decision:
+  **not accepted as sufficient** - asked for the same test to also be run
+  on the TCN-GRU. Reason given: proving the leakage effect only on the
+  classical model leaves it open to the objection that it's an SVM-specific
+  artifact rather than a property of the dataset; stronger evidence needed
+  on the model actually being improved.
+
+- **Seed strategy during cross-validation.** AI proposal: one fixed seed
+  during the CV stage (lambda/epoch-count selection), multiple seeds
+  reserved for the final stage only. Student's decision: **accepted**.
+  Reason given: matches the colloquium's own design (seed variation is a
+  final-stage measurement), and multiplying CV's already-largest time cost
+  by extra seeds was not worth it against the Dec 18 deadline.
+
+- **TCN-GRU leakage-test epoch count (20, vs. the CV stage's 100-epoch
+  ceiling):** an implementation detail decided by the AI assistant and
+  logged here rather than asked about separately, since the student had
+  already settled the methodology question above (extend the test to the
+  TCN-GRU) - only the exact epoch count remained, chosen to keep this
+  supplementary check's cost well below the main CV stage's.

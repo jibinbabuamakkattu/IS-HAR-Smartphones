@@ -12,9 +12,11 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 # Pre-declared grid (fixed in advance, per colloquium's "fair chance" requirement
-# for every model, not only the neural ones).
-C_GRID = (1.0, 10.0, 100.0)
-GAMMA_GRID = ("scale", 0.01, 0.001)
+# for every model, not only the neural ones). Widened from an initial 3x3 to
+# 5x6=30 combinations after review, for stronger documented tuning-opportunity
+# evidence (reports/plan-changes.md).
+C_GRID = (0.1, 1.0, 10.0, 100.0, 1000.0)
+GAMMA_GRID = ("scale", "auto", 0.1, 0.01, 0.001, 0.0001)
 N_FOLDS = 5
 
 

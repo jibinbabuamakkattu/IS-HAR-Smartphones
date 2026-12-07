@@ -2,8 +2,8 @@
 leakage), per colloquium §2.3 and the Final Exam's "focused test of the
 dataset challenge" requirement.
 
-Runs the SVM's cross-validation twice, within the 21 training subjects only
-(no test-set access needed):
+Runs cross-validation twice, within the 21 training subjects only (no
+test-set access needed), for BOTH the SVM and the TCN-GRU baseline:
   1. Random window-level K-fold (ignores subject identity - what a naive
      split would do).
   2. Subject-grouped K-fold (this project's actual protocol).
@@ -11,7 +11,13 @@ Runs the SVM's cross-validation twice, within the 21 training subjects only
 The accuracy gap between the two is direct, executed evidence of how much a
 naive split would have inflated the score, caused by the dataset's 50%
 window overlap and repeated-subject movement patterns (colloquium §2.3,
-Challenge A).
+Challenge A). Run on both model types (reviewed and requested: confirm the
+effect isn't an SVM-specific artifact) to show it affects the neural model
+too, not only the classical one.
+
+Each condition uses the SAME fixed hyperparameters/architecture - the point
+is to isolate the split-strategy variable alone, not to also vary tuning
+between conditions (reviewed and confirmed before running).
 
 Usage:
     python -m src.experiments.leakage_test
@@ -21,6 +27,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import torch
 from sklearn.model_selection import GroupKFold, KFold
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
@@ -28,37 +35,64 @@ from sklearn.svm import SVC
 
 from src.data.load import load_har
 from src.evaluate import accuracy
+from src.models.tcn_gru_baseline import TCNGRUBaseline
+from src.training import train_baseline
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 N_FOLDS = 5
 SEED = 42
-# Fixed C/gamma for this test: the point is to isolate the effect of the
+# Fixed C/gamma for the SVM test: the point is to isolate the effect of the
 # split strategy, not to re-run a grid search per fold type.
 FIXED_C = 10.0
 FIXED_GAMMA = "scale"
+# Fixed, modest epoch count for the TCN-GRU leakage test: this is a
+# supplementary confirmation, not the main CV stage, so it uses far fewer
+# epochs than the 100-epoch CV ceiling to keep its cost small (10 runs here
+# vs. the CV stage's 20) while still letting this small model converge
+# enough to show the gap. Documented here rather than silently reused from
+# the CV stage's ceiling.
+TCN_GRU_LEAKAGE_EPOCHS = 20
 
 
-def _make_pipeline() -> Pipeline:
+def _make_svm_pipeline() -> Pipeline:
     return Pipeline([
         ("scaler", StandardScaler()),
         ("svm", SVC(C=FIXED_C, gamma=FIXED_GAMMA, kernel="rbf")),
     ])
 
 
-def _run_cv(X: np.ndarray, y: np.ndarray, groups: np.ndarray | None, grouped: bool) -> list[float]:
+def _fold_splits(n_samples: int, groups: np.ndarray | None, grouped: bool):
     if grouped:
         splitter = GroupKFold(n_splits=N_FOLDS)
-        splits = splitter.split(X, y, groups=groups)
-    else:
-        splitter = KFold(n_splits=N_FOLDS, shuffle=True, random_state=SEED)
-        splits = splitter.split(X, y)
+        return list(splitter.split(np.zeros((n_samples, 1)), groups=groups))
+    splitter = KFold(n_splits=N_FOLDS, shuffle=True, random_state=SEED)
+    return list(splitter.split(np.zeros((n_samples, 1))))
 
+
+def _run_svm_cv(X: np.ndarray, y: np.ndarray, groups: np.ndarray | None, grouped: bool) -> list[float]:
     scores = []
-    for train_idx, val_idx in splits:
-        pipe = _make_pipeline()
+    for train_idx, val_idx in _fold_splits(len(y), groups, grouped):
+        pipe = _make_svm_pipeline()
         pipe.fit(X[train_idx], y[train_idx])
         pred = pipe.predict(X[val_idx])
         scores.append(accuracy(y[val_idx], pred))
+    return scores
+
+
+def _run_tcn_gru_cv(raw: np.ndarray, labels: np.ndarray, groups: np.ndarray | None, grouped: bool) -> list[float]:
+    scores = []
+    for train_idx, val_idx in _fold_splits(len(labels), groups, grouped):
+        torch.manual_seed(SEED)
+        model = TCNGRUBaseline()
+        history = train_baseline(
+            model, raw[train_idx], labels[train_idx], raw[val_idx], labels[val_idx],
+            max_epochs=TCN_GRU_LEAKAGE_EPOCHS, seed=SEED,
+        )
+        model.eval()
+        with torch.no_grad():
+            x_val = torch.tensor(raw[val_idx], dtype=torch.float32)
+            pred = (model(x_val).argmax(dim=1) + 1).numpy()
+        scores.append(accuracy(labels[val_idx], pred))
     return scores
 
 
@@ -66,22 +100,39 @@ def main():
     data_root = REPO_ROOT / "data" / "UCI HAR Dataset"
     train, _test = load_har(data_root)
 
-    random_scores = _run_cv(train.features, train.labels, groups=None, grouped=False)
-    grouped_scores = _run_cv(train.features, train.labels, groups=train.subjects, grouped=True)
+    svm_random = _run_svm_cv(train.features, train.labels, groups=None, grouped=False)
+    svm_grouped = _run_svm_cv(train.features, train.labels, groups=train.subjects, grouped=True)
+
+    tcn_random = _run_tcn_gru_cv(train.raw, train.labels, groups=None, grouped=False)
+    tcn_grouped = _run_tcn_gru_cv(train.raw, train.labels, groups=train.subjects, grouped=True)
 
     result = {
-        "random_window_level_kfold": {
-            "fold_accuracies": random_scores,
-            "mean_accuracy": float(np.mean(random_scores)),
+        "svm": {
+            "random_window_level_kfold": {
+                "fold_accuracies": svm_random,
+                "mean_accuracy": float(np.mean(svm_random)),
+            },
+            "subject_grouped_kfold": {
+                "fold_accuracies": svm_grouped,
+                "mean_accuracy": float(np.mean(svm_grouped)),
+            },
+            "leakage_gap": float(np.mean(svm_random) - np.mean(svm_grouped)),
+            "fixed_C": FIXED_C,
+            "fixed_gamma": FIXED_GAMMA,
         },
-        "subject_grouped_kfold": {
-            "fold_accuracies": grouped_scores,
-            "mean_accuracy": float(np.mean(grouped_scores)),
+        "tcn_gru": {
+            "random_window_level_kfold": {
+                "fold_accuracies": tcn_random,
+                "mean_accuracy": float(np.mean(tcn_random)),
+            },
+            "subject_grouped_kfold": {
+                "fold_accuracies": tcn_grouped,
+                "mean_accuracy": float(np.mean(tcn_grouped)),
+            },
+            "leakage_gap": float(np.mean(tcn_random) - np.mean(tcn_grouped)),
+            "fixed_epochs": TCN_GRU_LEAKAGE_EPOCHS,
         },
-        "leakage_gap": float(np.mean(random_scores) - np.mean(grouped_scores)),
         "n_folds": N_FOLDS,
-        "fixed_C": FIXED_C,
-        "fixed_gamma": FIXED_GAMMA,
     }
 
     out_path = REPO_ROOT / "reports" / "leakage_test_result.json"
