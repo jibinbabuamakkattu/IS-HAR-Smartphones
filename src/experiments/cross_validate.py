@@ -56,7 +56,7 @@ def run_baseline_cv(train, max_epochs: int) -> dict:
             val_raw, train.labels[val_idx],
             max_epochs=max_epochs, seed=CV_SEED,
         )
-        best_epoch = history.best_epoch_by_val_loss()
+        best_epoch = history.best_epoch_by_smoothed_val_loss()
         elapsed = time.perf_counter() - start
         fold_results.append({
             "fold": fold_idx,
@@ -92,7 +92,7 @@ def run_improved_cv(train, max_epochs: int) -> dict:
                 val_raw, train.labels[val_idx],
                 max_epochs=max_epochs, seed=CV_SEED, lam=lam,
             )
-            best_epoch = history.best_epoch_by_val_loss()
+            best_epoch = history.best_epoch_by_smoothed_val_loss()
             elapsed = time.perf_counter() - start
             fold_results.append({
                 "fold": fold_idx,

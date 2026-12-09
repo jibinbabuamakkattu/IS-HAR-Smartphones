@@ -195,3 +195,75 @@ staged for the assignment - this is what actually happened).
   frozen-config/one-time-evaluation design exists to prevent. This is a
   single, disclosed, literature-motivated correction, not an open-ended
   search for a better score.
+
+## 2026-12-10 (candidate hypotheses for why the improvement failed, for the report)
+
+The first final test showed the auxiliary-task improvement did not meet
+the pre-registered success rule (R_joint gain +0.0009, far smaller than
+the +-0.0063 seed-to-seed noise; Macro F1 dropped 1.3 points, more than
+the 0.5-point tolerance). The student brought a separate written analysis
+to this discussion proposing several candidate technical explanations;
+reviewed together against our actual numbers, these are the hypotheses
+worth stating in the report (none of these change any result - they are
+interpretation, recorded here so the reasoning is traceable, not invented
+after the fact):
+
+1. **Negative transfer with no compensating gain.** Both output heads
+   share the same TCN-GRU feature extractor. Since R_joint barely moved
+   at all (statistically indistinguishable from zero change) while Macro
+   F1 measurably dropped, the auxiliary loss term appears to have pulled
+   the shared layers' weights in a direction that cost the other four
+   activities something, without buying back any real improvement on the
+   one thing it targeted - the least favorable version of a multi-task
+   trade-off.
+
+2. **The auxiliary task may not supply genuinely new information.** The
+   six-class head already has to learn to distinguish Sitting from
+   Standing as part of its normal job; the near-zero R_joint change is
+   consistent with the auxiliary head mostly re-asking a question the
+   shared features already answered, rather than teaching the network
+   something it did not already know.
+
+3. **Too little training time for two objectives to reconcile.** The CV
+   stage selected a very short training budget (median best epoch 4).
+   Multi-task objectives typically need more training time to settle
+   into a representation that serves both heads; at 4 epochs there is
+   little opportunity for any conflict between the two loss terms to
+   resolve, so interference shows up directly as lost accuracy rather
+   than being smoothed out by further training.
+
+4. **Sitting and Standing may be close to the information ceiling of
+   this input representation.** The two activities produce very similar
+   accelerometer/gyroscope signal when done still; an auxiliary
+   classification head cannot manufacture information the raw signal
+   does not contain, so there may be a hard limit on how much any
+   supervision strategy can improve this specific distinction with this
+   sensor data.
+
+Hypotheses 1 and 3 are the ones best supported by our own numbers (the
+zero R_joint movement plus the real Macro F1 cost, and the short selected
+epoch count); 2 and 4 are plausible contributing factors but not directly
+measurable from what we have.
+
+## 2026-12-10 (epoch-selection refinement: smoothing, applied before the rerun)
+
+- **AI proposal, reviewed with the student.** The CV stage was picking
+  each fold's "best epoch" as the single epoch with the literal lowest
+  validation loss. The first CV run's own data showed this can be noisy:
+  several folds picked epoch 2-4, while two folds needed epoch 12-13 and
+  scored far higher - possibly because a single epoch's validation loss
+  can dip by chance (small validation sets, ~1400 windows) without
+  representing a genuinely stable improvement. Proposed fix: average
+  validation loss over a small window of nearby epochs (window=3,
+  `TrainingHistory.best_epoch_by_smoothed_val_loss()`) before picking the
+  minimum, applied identically to the baseline and improved model so
+  neither is favored. Student's decision: **accepted, implemented before
+  tonight's CV rerun** rather than as a separate later run, since the
+  rerun was already happening for the normalization fix and the two
+  changes are independent (one is about input scaling, the other about
+  how an epoch count is chosen from the resulting curves) - no reason to
+  spend a third ~7-hour run isolating them when both are well-justified
+  on their own.
+- The raw, unsmoothed `best_epoch_by_val_loss()` method is kept and still
+  covered by its original test, in case the report needs to show the
+  literal lowest-single-epoch number for comparison.

@@ -28,6 +28,19 @@ def test_best_epoch_by_val_loss():
     assert history.best_epoch_by_val_loss() == 2
 
 
+def test_best_epoch_by_smoothed_val_loss_ignores_a_single_noisy_dip():
+    # Epoch 3 has a one-off noisy low reading, but loss is clearly still
+    # trending down afterward (epochs 7-9 are the genuinely stable low
+    # point) - the raw argmin would wrongly pick epoch 3.
+    losses = [0.9, 0.8, 0.05, 0.7, 0.6, 0.5, 0.12, 0.11, 0.10, 0.4]
+    history = TrainingHistory(epochs=[
+        EpochRecord(epoch=i + 1, train_loss=0.0, val_loss=v, val_macro_f1=0.0)
+        for i, v in enumerate(losses)
+    ])
+    assert history.best_epoch_by_val_loss() == 3  # raw argmin: fooled by the dip
+    assert history.best_epoch_by_smoothed_val_loss() == 8  # smoothed: picks the stable region
+
+
 def test_train_baseline_runs_and_records_every_epoch():
     train_raw, train_labels = _synthetic_split(32, seed=1)
     val_raw, val_labels = _synthetic_split(16, seed=2)

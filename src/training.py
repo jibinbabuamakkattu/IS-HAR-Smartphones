@@ -38,6 +38,25 @@ class TrainingHistory:
         losses = [rec.val_loss for rec in self.epochs]
         return int(np.argmin(losses)) + 1
 
+    def best_epoch_by_smoothed_val_loss(self, window: int = 3) -> int:
+        """1-indexed epoch with the lowest validation loss after averaging
+        over a small centered window of nearby epochs (clamped at the
+        curve's ends). Used by the CV stage instead of the raw, single-epoch
+        argmin above, because the first final-evaluation run's CV folds
+        showed some folds' literal minimum landing as early as epoch 2-4 -
+        a single noisy low reading - while other folds needed epoch 12-13
+        and scored far better (reports/plan-changes.md, 2026-12-10 entry).
+        Applied identically to both the baseline and improved model, so it
+        does not favor either one."""
+        losses = np.array([rec.val_loss for rec in self.epochs])
+        n = len(losses)
+        half = window // 2
+        smoothed = np.array([
+            losses[max(0, i - half):min(n, i + half + 1)].mean()
+            for i in range(n)
+        ])
+        return int(np.argmin(smoothed)) + 1
+
 
 def _batches(n: int, batch_size: int, generator: torch.Generator):
     perm = torch.randperm(n, generator=generator)
