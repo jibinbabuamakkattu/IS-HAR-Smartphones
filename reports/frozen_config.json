@@ -1,0 +1,21 @@
+{
+  "description": "Frozen final-evaluation configuration, committed before the 2947-window test set is touched by any model. Every value here was selected using only the training-subject cross-validation stage (reports/cv_baseline_result.json, reports/cv_improved_result.json, reports/svm_grid_search_result.json). The final-evaluation script refuses to run unless this exact file is present and unchanged.",
+  "svm": {
+    "C": 100.0,
+    "gamma": 0.0001,
+    "selected_from": "reports/svm_grid_search_result.json",
+    "seeds": "none (deterministic model, single run)"
+  },
+  "tcn_gru_baseline": {
+    "epochs": 4,
+    "selected_from": "reports/cv_baseline_result.json (median best epoch across 5 folds)",
+    "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  },
+  "tcn_gru_improved": {
+    "lambda": 0.1,
+    "epochs": 4,
+    "selected_from": "reports/cv_improved_result.json (lambda with highest mean validation Macro F1; median best epoch across its 5 folds)",
+    "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  },
+  "seed_count_decision": "reports/plan-changes.md, 2026-12-09 entry"
+}

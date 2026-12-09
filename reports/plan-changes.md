@@ -102,3 +102,31 @@ staged for the assignment - this is what actually happened).
   already settled the methodology question above (extend the test to the
   TCN-GRU) - only the exact epoch count remained, chosen to keep this
   supplementary check's cost well below the main CV stage's.
+
+## 2026-12-09 (real cross-validation results, and a seed-count decision)
+
+- **Cross-validation stage completed for real.** Baseline TCN-GRU: 5
+  subject-grouped folds, median best epoch (by lowest validation loss) is
+  4. Improved TCN-GRU lambda search (0.1, 0.5, 1.0 across the same 5
+  folds): lambda=0.1 selected (mean validation Macro F1 ~0.922, the
+  highest of the three), median best epoch also 4. Full results in
+  `reports/cv_baseline_result.json` and `reports/cv_improved_result.json`.
+  The run was interrupted once by the operating system killing the
+  background process for low system memory (confirmed as a resource issue,
+  not a code or design problem); the baseline stage had already finished
+  and saved by then, so only the improved-model stage needed a clean
+  rerun with `--only improved`.
+
+- **Final-stage seed count.** The colloquium plan deliberately left this
+  open, stating it would be "confirmed once per-run training time is
+  measured" (Colloquium §5). That measurement is now available: because
+  the selected epoch count is small (4, not the 100-epoch CV ceiling), one
+  final retrain costs about 4 x 13.1s ≈ 52 seconds, not 1200+ seconds, so
+  the final evaluation stage is cheap regardless of how many seeds are
+  used. AI proposal: options of 3 seeds (matches the colloquium's own
+  illustrative worked example), 5 seeds (a common reliability minimum), or
+  10 seeds (most robust spread estimate, still a few minutes of real
+  time). Student's decision: **10 seeds**. Reason given: since the cost
+  difference between 5 and 10 seeds is now negligible (minutes either
+  way), the more statistically robust option was chosen with no real
+  downside.
