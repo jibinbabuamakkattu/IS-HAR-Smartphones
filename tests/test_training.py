@@ -6,7 +6,10 @@ import numpy as np
 
 from src.models.tcn_gru_baseline import TCNGRUBaseline
 from src.models.tcn_gru_improved import TCNGRUImproved
-from src.training import TrainingHistory, EpochRecord, train_baseline, train_improved
+from src.training import (
+    TrainingHistory, EpochRecord, train_baseline, train_improved,
+    train_baseline_final, train_improved_final,
+)
 
 
 def _synthetic_split(n, seed=0):
@@ -48,3 +51,32 @@ def test_train_improved_runs_and_records_every_epoch():
 
     assert len(history.epochs) == 3
     assert all(0.0 <= rec.val_macro_f1 <= 1.0 for rec in history.epochs)
+
+
+def test_train_baseline_final_runs_without_a_validation_set():
+    train_raw, train_labels = _synthetic_split(32, seed=1)
+    model = TCNGRUBaseline()
+
+    # No val_raw/val_labels arguments exist for this function - the final
+    # retrain stage never computes a validation loss, since the epoch
+    # count was already fixed by the CV stage (plan-changes.md, 2026-12-09).
+    train_baseline_final(model, train_raw, train_labels, n_epochs=2, seed=0)
+
+    model.eval()
+    import torch
+    with torch.no_grad():
+        logits = model(torch.tensor(train_raw, dtype=torch.float32))
+    assert logits.shape == (32, 6)
+
+
+def test_train_improved_final_runs_without_a_validation_set():
+    train_raw, train_labels = _synthetic_split(32, seed=1)
+    model = TCNGRUImproved()
+
+    train_improved_final(model, train_raw, train_labels, n_epochs=2, seed=0, lam=0.1)
+
+    model.eval()
+    import torch
+    with torch.no_grad():
+        six_logits, posture_logits = model(torch.tensor(train_raw, dtype=torch.float32))
+    assert six_logits.shape == (32, 6)

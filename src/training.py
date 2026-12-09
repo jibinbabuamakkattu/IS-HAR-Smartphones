@@ -93,6 +93,52 @@ def train_baseline(model: nn.Module, train_raw, train_labels, val_raw, val_label
     return history
 
 
+def train_baseline_final(model: nn.Module, train_raw, train_labels,
+                          n_epochs: int, seed: int) -> None:
+    """Final-stage retrain (colloquium §5 step 4): all 21 training subjects,
+    no held-out validation slice, so no ReduceLROnPlateau (the epoch count
+    was already chosen by the CV stage - there is nothing left for a
+    validation-based scheduler to decide, and this keeps the test set
+    completely unseen until the one evaluation pass after training)."""
+    torch.manual_seed(seed)
+    generator = torch.Generator().manual_seed(seed)
+
+    x_train, y_train = _to_tensors(train_raw, train_labels)
+    optimizer = torch.optim.Adam(model.parameters(), lr=INITIAL_LR)
+    loss_fn = nn.CrossEntropyLoss()
+    n = x_train.shape[0]
+
+    for _epoch in range(n_epochs):
+        model.train()
+        for idx in _batches(n, BATCH_SIZE, generator):
+            optimizer.zero_grad()
+            logits = model(x_train[idx])
+            loss = loss_fn(logits, y_train[idx])
+            loss.backward()
+            optimizer.step()
+
+
+def train_improved_final(model: nn.Module, train_raw, train_labels,
+                          n_epochs: int, seed: int, lam: float) -> None:
+    """Final-stage retrain for the improved model - same reasoning as
+    train_baseline_final."""
+    torch.manual_seed(seed)
+    generator = torch.Generator().manual_seed(seed)
+
+    x_train, y_train = _to_tensors(train_raw, train_labels)
+    optimizer = torch.optim.Adam(model.parameters(), lr=INITIAL_LR)
+    n = x_train.shape[0]
+
+    for _epoch in range(n_epochs):
+        model.train()
+        for idx in _batches(n, BATCH_SIZE, generator):
+            optimizer.zero_grad()
+            six_logits, posture_logits = model(x_train[idx])
+            loss = combined_loss(six_logits, posture_logits, y_train[idx], lam=lam)
+            loss.backward()
+            optimizer.step()
+
+
 def train_improved(model: nn.Module, train_raw, train_labels, val_raw, val_labels,
                     max_epochs: int, seed: int, lam: float) -> TrainingHistory:
     torch.manual_seed(seed)

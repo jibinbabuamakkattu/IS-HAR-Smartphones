@@ -1,0 +1,153 @@
+"""Phase 4 (colloquium §5 step 4-5): the one-time final evaluation on the
+2947-window test set. Every value used here (SVM's C/gamma, each neural
+model's epoch count, lambda, and the seed list) comes from
+reports/frozen_config.json, which was committed before this script ever ran -
+nothing here is free to pick a new setting by looking at test-set performance.
+
+Refuses to run if the frozen config is missing or has local, uncommitted
+changes, so there is inspectable evidence (a clean `git diff`) that the
+design was not adjusted after seeing test results.
+
+Usage:
+    python -m src.experiments.final_evaluate
+"""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from src.data.load import load_har
+from src.evaluate import evaluate
+from src.models.svm_baseline import make_pipeline
+from src.models.tcn_gru_baseline import TCNGRUBaseline
+from src.models.tcn_gru_improved import TCNGRUImproved
+from src.training import train_baseline_final, train_improved_final
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+CONFIG_PATH = REPO_ROOT / "reports" / "frozen_config.json"
+
+
+def _check_frozen_config():
+    if not CONFIG_PATH.exists():
+        sys.exit(f"Refusing to run: {CONFIG_PATH} does not exist. "
+                  "Freeze the final-evaluation config and commit it first.")
+    result = subprocess.run(
+        ["git", "diff", "--quiet", "--", str(CONFIG_PATH.relative_to(REPO_ROOT))],
+        cwd=REPO_ROOT,
+    )
+    if result.returncode != 0:
+        sys.exit(f"Refusing to run: {CONFIG_PATH} has uncommitted changes. "
+                  "Commit (or revert) it before running the final evaluation.")
+
+
+def _eval_result_to_dict(result) -> dict:
+    return {
+        "accuracy": result.accuracy,
+        "macro_f1": result.macro_f1,
+        "r_joint": result.r_joint,
+    }
+
+
+def main():
+    _check_frozen_config()
+    config = json.loads(CONFIG_PATH.read_text())
+
+    data_root = REPO_ROOT / "data" / "UCI HAR Dataset"
+    train, test = load_har(data_root)
+
+    out = {}
+
+    # --- SVM: deterministic, single run ---
+    svm_cfg = config["svm"]
+    pipe = make_pipeline(C=svm_cfg["C"], gamma=svm_cfg["gamma"])
+    pipe.fit(train.features, train.labels)
+    svm_pred = pipe.predict(test.features)
+    out["svm"] = _eval_result_to_dict(evaluate(test.labels, svm_pred))
+    print(f"[svm] accuracy={out['svm']['accuracy']:.4f} "
+          f"macro_f1={out['svm']['macro_f1']:.4f} r_joint={out['svm']['r_joint']:.4f}")
+
+    # --- Baseline TCN-GRU: one retrain per seed ---
+    base_cfg = config["tcn_gru_baseline"]
+    baseline_runs = []
+    for seed in base_cfg["seeds"]:
+        model = TCNGRUBaseline()
+        train_baseline_final(model, train.raw, train.labels,
+                              n_epochs=base_cfg["epochs"], seed=seed)
+        model.eval()
+        with torch.no_grad():
+            pred = (model(torch.tensor(test.raw, dtype=torch.float32))
+                    .argmax(dim=1) + 1).numpy()
+        result = _eval_result_to_dict(evaluate(test.labels, pred))
+        result["seed"] = seed
+        baseline_runs.append(result)
+        print(f"[baseline seed={seed}] accuracy={result['accuracy']:.4f} "
+              f"macro_f1={result['macro_f1']:.4f} r_joint={result['r_joint']:.4f}")
+
+    # --- Improved TCN-GRU: one retrain per seed, same seed list ---
+    imp_cfg = config["tcn_gru_improved"]
+    improved_runs = []
+    for seed in imp_cfg["seeds"]:
+        model = TCNGRUImproved()
+        train_improved_final(model, train.raw, train.labels,
+                              n_epochs=imp_cfg["epochs"], seed=seed, lam=imp_cfg["lambda"])
+        model.eval()
+        with torch.no_grad():
+            six_logits, _ = model(torch.tensor(test.raw, dtype=torch.float32))
+            pred = (six_logits.argmax(dim=1) + 1).numpy()
+        result = _eval_result_to_dict(evaluate(test.labels, pred))
+        result["seed"] = seed
+        improved_runs.append(result)
+        print(f"[improved seed={seed}] accuracy={result['accuracy']:.4f} "
+              f"macro_f1={result['macro_f1']:.4f} r_joint={result['r_joint']:.4f}")
+
+    def _mean_sd(runs, key):
+        vals = np.array([r[key] for r in runs], dtype=float)
+        return float(vals.mean()), float(vals.std(ddof=1)) if len(vals) > 1 else 0.0
+
+    paired_r_joint_diff = [imp["r_joint"] - base["r_joint"]
+                            for base, imp in zip(baseline_runs, improved_runs)]
+    paired_macro_f1_diff = [imp["macro_f1"] - base["macro_f1"]
+                             for base, imp in zip(baseline_runs, improved_runs)]
+
+    out["tcn_gru_baseline"] = {
+        "runs": baseline_runs,
+        "accuracy_mean_sd": _mean_sd(baseline_runs, "accuracy"),
+        "macro_f1_mean_sd": _mean_sd(baseline_runs, "macro_f1"),
+        "r_joint_mean_sd": _mean_sd(baseline_runs, "r_joint"),
+    }
+    out["tcn_gru_improved"] = {
+        "runs": improved_runs,
+        "accuracy_mean_sd": _mean_sd(improved_runs, "accuracy"),
+        "macro_f1_mean_sd": _mean_sd(improved_runs, "macro_f1"),
+        "r_joint_mean_sd": _mean_sd(improved_runs, "r_joint"),
+    }
+    out["paired_comparison"] = {
+        "r_joint_diff_per_seed": paired_r_joint_diff,
+        "r_joint_diff_mean_sd": [float(np.mean(paired_r_joint_diff)),
+                                  float(np.std(paired_r_joint_diff, ddof=1))],
+        "macro_f1_diff_per_seed": paired_macro_f1_diff,
+        "macro_f1_diff_mean_sd": [float(np.mean(paired_macro_f1_diff)),
+                                   float(np.std(paired_macro_f1_diff, ddof=1))],
+    }
+
+    # Colloquium §4.2 pre-registered success rule, applied exactly as written:
+    # R_joint gain must exceed run-to-run (seed) variation, and Macro F1 must
+    # not drop by more than 0.5 percentage points.
+    r_joint_gain_mean, r_joint_gain_sd = out["paired_comparison"]["r_joint_diff_mean_sd"]
+    macro_f1_gain_mean, _ = out["paired_comparison"]["macro_f1_diff_mean_sd"]
+    out["success_rule_result"] = {
+        "r_joint_gain_exceeds_seed_variation": bool(r_joint_gain_mean > r_joint_gain_sd),
+        "macro_f1_drop_within_half_point": bool(macro_f1_gain_mean >= -0.005),
+    }
+
+    out_path = REPO_ROOT / "reports" / "final_test_result.json"
+    out_path.write_text(json.dumps(out, indent=2))
+    print(f"\nWritten to {out_path}")
+
+
+if __name__ == "__main__":
+    main()
