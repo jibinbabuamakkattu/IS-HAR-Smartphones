@@ -24,6 +24,7 @@ import numpy as np
 from sklearn.model_selection import GroupKFold
 
 from src.data.load import load_har
+from src.data.normalize import apply_channel_stats, fit_channel_stats
 from src.models.tcn_gru_baseline import TCNGRUBaseline
 from src.models.tcn_gru_improved import TCNGRUImproved
 from src.training import train_baseline, train_improved
@@ -46,10 +47,13 @@ def run_baseline_cv(train, max_epochs: int) -> dict:
 
     for fold_idx, (tr_idx, val_idx) in enumerate(folds):
         start = time.perf_counter()
+        mean, std = fit_channel_stats(train.raw[tr_idx])
+        train_raw = apply_channel_stats(train.raw[tr_idx], mean, std)
+        val_raw = apply_channel_stats(train.raw[val_idx], mean, std)
         model = TCNGRUBaseline()
         history = train_baseline(
-            model, train.raw[tr_idx], train.labels[tr_idx],
-            train.raw[val_idx], train.labels[val_idx],
+            model, train_raw, train.labels[tr_idx],
+            val_raw, train.labels[val_idx],
             max_epochs=max_epochs, seed=CV_SEED,
         )
         best_epoch = history.best_epoch_by_val_loss()
@@ -79,10 +83,13 @@ def run_improved_cv(train, max_epochs: int) -> dict:
         fold_results = []
         for fold_idx, (tr_idx, val_idx) in enumerate(folds):
             start = time.perf_counter()
+            mean, std = fit_channel_stats(train.raw[tr_idx])
+            train_raw = apply_channel_stats(train.raw[tr_idx], mean, std)
+            val_raw = apply_channel_stats(train.raw[val_idx], mean, std)
             model = TCNGRUImproved()
             history = train_improved(
-                model, train.raw[tr_idx], train.labels[tr_idx],
-                train.raw[val_idx], train.labels[val_idx],
+                model, train_raw, train.labels[tr_idx],
+                val_raw, train.labels[val_idx],
                 max_epochs=max_epochs, seed=CV_SEED, lam=lam,
             )
             best_epoch = history.best_epoch_by_val_loss()

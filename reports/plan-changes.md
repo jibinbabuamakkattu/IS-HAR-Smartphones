@@ -130,3 +130,68 @@ staged for the assignment - this is what actually happened).
   difference between 5 and 10 seeds is now negligible (minutes either
   way), the more statistically robust option was chosen with no real
   downside.
+
+## 2026-12-10 (first final test result, a diagnosed gap, and a disclosed second run)
+
+- **First final test-set evaluation (real, complete, reported honestly).**
+  Results in `reports/final_test_result.json` (first version, see git
+  history for the exact numbers): SVM 95.6% accuracy; baseline TCN-GRU
+  88.9% (SD 2.0%) mean accuracy across 10 seeds; improved TCN-GRU 87.8%
+  (SD 3.3%). Applying the colloquium's pre-registered success rule
+  exactly as written: the R_joint gain (+0.0009) did not exceed
+  seed-to-seed variation (SD 0.0063), and Macro F1 dropped by 1.3
+  percentage points, more than the 0.5-point tolerance. **Both conditions
+  of the success rule failed - the improvement did not work, by the
+  standard set in advance.** This was reported to the student as a
+  genuine negative result, not reframed as a success.
+
+- **Diagnosing why the baseline itself underperformed expectations.** The
+  TCN-GRU reproduction's 88.9% mean accuracy is well below Raja Sekaran et
+  al.'s reported 97.25%, and below our own SVM's 95.6%. Looking at the
+  cross-validation data (training subjects only, no test-set access used
+  for this): several folds' best epoch by validation loss landed as early
+  as epoch 2-4 with middling scores, while two folds needed epoch 12-13
+  and scored far higher (0.98, 0.93 validation Macro F1) - a pattern
+  consistent with unstable/noisy early training, not genuinely fast
+  convergence.
+
+- **Literature check found a likely, concrete cause.** The raw 9-channel
+  input was being fed into both TCN-GRU models with no normalization at
+  all - the SVM's 561 features get `StandardScaler`, but the raw signal
+  path never got the equivalent treatment. A web search found that other
+  published work training raw-signal deep models on this exact dataset
+  (the MicroBi-ConvLSTM preprint, UCI-HAR, 128-sample 50%-overlap
+  windows, 9 channels, subject-wise splits) explicitly z-score
+  standardizes each channel using training-set statistics before
+  training. The UCI raw signals are bounded to [-1,1] but not centered or
+  equally scaled across channels (body acceleration, total acceleration,
+  and gyroscope are physically different quantities), which can plausibly
+  destabilize training - consistent with what was actually observed in
+  the CV folds above.
+  (Sources checked 2026-12-10: MicroBi-ConvLSTM preprint,
+  https://arxiv.org/pdf/2602.06523; a CNN-LSTM UCI-HAR pipeline using
+  Gaussian standardization, https://pmc.ncbi.nlm.nih.gov/articles/PMC8073736.)
+
+- **AI proposal, reviewed with the student before any code changed:**
+  add per-channel standardization (mean/std fit on training data only -
+  `src/data/normalize.py`) to the raw input for both TCN-GRU models,
+  rerun the CV stage from scratch (training subjects only) to re-select
+  the epoch count and lambda under the corrected preprocessing, then run
+  **one** new final test evaluation, reporting both the first and second
+  final results in the write-up rather than replacing one with the other.
+  Explicitly flagged as a real deviation: Raja Sekaran et al.'s paper does
+  not document normalizing the raw signal either, so the baseline is no
+  longer a pixel-exact reproduction of their pipeline - it reproduces
+  their architecture plus one added, literature-justified, standard
+  preprocessing step. Student's decision: **accepted**. Reason given: the
+  fix is justified independently of the test-set outcome (found via
+  literature and training-subject-only diagnostics, not by peeking at test
+  results), and disclosing both final runs keeps the one-time-evaluation
+  claim honest rather than quietly overwriting the first result.
+
+- **Explicit boundary stated and agreed before this work started:** this
+  process does not mean repeatedly re-tuning against the test set until a
+  better number appears - that is exactly the optimistic-bias risk the
+  frozen-config/one-time-evaluation design exists to prevent. This is a
+  single, disclosed, literature-motivated correction, not an open-ended
+  search for a better score.

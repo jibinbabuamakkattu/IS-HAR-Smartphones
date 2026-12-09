@@ -21,6 +21,7 @@ import numpy as np
 import torch
 
 from src.data.load import load_har
+from src.data.normalize import apply_channel_stats, fit_channel_stats
 from src.evaluate import evaluate
 from src.models.svm_baseline import make_pipeline
 from src.models.tcn_gru_baseline import TCNGRUBaseline
@@ -59,6 +60,13 @@ def main():
     data_root = REPO_ROOT / "data" / "UCI HAR Dataset"
     train, test = load_har(data_root)
 
+    # Per-channel standardization for the raw 9-channel input, fit on the
+    # training set only (reports/plan-changes.md, 2026-12-10): the SVM's
+    # 561 features already get the equivalent treatment via StandardScaler.
+    channel_mean, channel_std = fit_channel_stats(train.raw)
+    train_raw_norm = apply_channel_stats(train.raw, channel_mean, channel_std)
+    test_raw_norm = apply_channel_stats(test.raw, channel_mean, channel_std)
+
     out = {}
 
     # --- SVM: deterministic, single run ---
@@ -75,11 +83,11 @@ def main():
     baseline_runs = []
     for seed in base_cfg["seeds"]:
         model = TCNGRUBaseline()
-        train_baseline_final(model, train.raw, train.labels,
+        train_baseline_final(model, train_raw_norm, train.labels,
                               n_epochs=base_cfg["epochs"], seed=seed)
         model.eval()
         with torch.no_grad():
-            pred = (model(torch.tensor(test.raw, dtype=torch.float32))
+            pred = (model(torch.tensor(test_raw_norm, dtype=torch.float32))
                     .argmax(dim=1) + 1).numpy()
         result = _eval_result_to_dict(evaluate(test.labels, pred))
         result["seed"] = seed
@@ -92,11 +100,11 @@ def main():
     improved_runs = []
     for seed in imp_cfg["seeds"]:
         model = TCNGRUImproved()
-        train_improved_final(model, train.raw, train.labels,
+        train_improved_final(model, train_raw_norm, train.labels,
                               n_epochs=imp_cfg["epochs"], seed=seed, lam=imp_cfg["lambda"])
         model.eval()
         with torch.no_grad():
-            six_logits, _ = model(torch.tensor(test.raw, dtype=torch.float32))
+            six_logits, _ = model(torch.tensor(test_raw_norm, dtype=torch.float32))
             pred = (six_logits.argmax(dim=1) + 1).numpy()
         result = _eval_result_to_dict(evaluate(test.labels, pred))
         result["seed"] = seed

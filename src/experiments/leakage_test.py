@@ -34,6 +34,7 @@ from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
 
 from src.data.load import load_har
+from src.data.normalize import apply_channel_stats, fit_channel_stats
 from src.evaluate import accuracy
 from src.models.tcn_gru_baseline import TCNGRUBaseline
 from src.training import train_baseline
@@ -83,14 +84,17 @@ def _run_tcn_gru_cv(raw: np.ndarray, labels: np.ndarray, groups: np.ndarray | No
     scores = []
     for train_idx, val_idx in _fold_splits(len(labels), groups, grouped):
         torch.manual_seed(SEED)
+        mean, std = fit_channel_stats(raw[train_idx])
+        train_raw = apply_channel_stats(raw[train_idx], mean, std)
+        val_raw = apply_channel_stats(raw[val_idx], mean, std)
         model = TCNGRUBaseline()
         history = train_baseline(
-            model, raw[train_idx], labels[train_idx], raw[val_idx], labels[val_idx],
+            model, train_raw, labels[train_idx], val_raw, labels[val_idx],
             max_epochs=TCN_GRU_LEAKAGE_EPOCHS, seed=SEED,
         )
         model.eval()
         with torch.no_grad():
-            x_val = torch.tensor(raw[val_idx], dtype=torch.float32)
+            x_val = torch.tensor(val_raw, dtype=torch.float32)
             pred = (model(x_val).argmax(dim=1) + 1).numpy()
         scores.append(accuracy(labels[val_idx], pred))
     return scores
