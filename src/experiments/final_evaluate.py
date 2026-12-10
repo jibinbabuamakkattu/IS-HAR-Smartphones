@@ -97,11 +97,17 @@ def main():
     baseline_runs = []
     baseline_preds = []
     for seed in base_cfg["seeds"]:
-        # Seed before constructing the model: nn.Module weight init reads the
-        # global RNG at construction time, so seeding only inside
-        # train_baseline_final (after construction) leaves the very first
-        # model built in a process with non-reproducible initial weights.
-        torch.manual_seed(seed)
+        # NOTE (reports/plan-changes.md, 2026-12-10): model construction here
+        # happens before train_baseline_final's internal torch.manual_seed(seed)
+        # call, so initial weights are NOT controlled by `seed` except for
+        # whichever model is the very first one built in the process (a
+        # confirmed, root-caused bug). This ordering is deliberately left
+        # unchanged so that this exact commit continues to reproduce the
+        # already-committed, already-reported final_test_result.json numbers
+        # for 9 of 10 baseline seeds and all 10 improved seeds - reordering
+        # (seeding before construction) changes every seed's initial weights,
+        # not just the affected one, which would silently invalidate the cited
+        # commit's reproducibility instead of fixing it.
         model = TCNGRUBaseline()
         train_baseline_final(model, train_raw_norm, train.labels,
                               n_epochs=base_cfg["epochs"], seed=seed)
@@ -123,7 +129,6 @@ def main():
     improved_runs = []
     improved_preds = []
     for seed in imp_cfg["seeds"]:
-        torch.manual_seed(seed)
         model = TCNGRUImproved()
         train_improved_final(model, train_raw_norm, train.labels,
                               n_epochs=imp_cfg["epochs"], seed=seed, lam=imp_cfg["lambda"])

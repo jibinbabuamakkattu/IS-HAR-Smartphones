@@ -138,6 +138,30 @@ Quoted student requests below are verbatim, from the actual conversation.
    to provide. Caught during a review of the report draft against the
    actual code; fixed to compare against `HEAD` and to record the
    verified commit hash in the output.
+5. **Wrong standard deviation hand-transcribed into the report.** The
+   improved model's Macro F1 SD was written as 0.70% in a results table
+   (and stated as 0.8% in chat), copied by hand instead of read from the
+   file. The actual value in `reports/final_test_result.json` is 0.53%.
+   Caught by re-reading the JSON directly; fixed, and the report's result
+   tables are now generated programmatically
+   (`src/experiments/make_tables.py`) instead of hand-transcribed, so this
+   specific mistake cannot recur.
+6. **Model-weight initialization not controlled by the per-run seed.**
+   `nn.Module` weight init reads the global PyTorch RNG at construction
+   time; `final_evaluate.py` and `cross_validate.py` call
+   `torch.manual_seed(seed)` only inside the training function, after
+   model construction - so the very first model built in a process gets
+   non-reproducible initial weights. Found while verifying a
+   predictions-only rerun against the committed result: 19 of 20 neural
+   runs matched exactly; one (baseline seed 0) did not. Independently
+   verified by constructing the same model class in two fresh processes
+   with no preceding seed call and observing different initial weights.
+   A first attempted fix (seed before construction) was itself caught as
+   wrong before committing: it would have changed every seed's initial
+   weights, not just the one affected, silently breaking reproducibility
+   of the already-reported numbers instead of fixing it. The ordering was
+   deliberately left unchanged; full reasoning in
+   `reports/plan-changes.md`.
 
 ## Notes
 

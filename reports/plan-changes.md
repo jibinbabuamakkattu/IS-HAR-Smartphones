@@ -367,19 +367,38 @@ measurable from what we have.
   src.models.tcn_gru_baseline import TCNGRUBaseline; m = TCNGRUBaseline();
   print(float(next(m.parameters()).sum()))"` as two separate fresh processes
   with no preceding seed call. Got two different values (-1.7355 vs.
-  0.5961), confirming construction-time weight initialization is genuinely
-  unseeded unless a `manual_seed` call precedes it.
-- **Fix applied:** moved `torch.manual_seed(seed)` to immediately before each
-  model's construction in `src/experiments/final_evaluate.py` (both the
-  baseline and improved loops) and in `src/experiments/cross_validate.py`
-  (same pattern, same bug, found by inspection once the root cause was
-  known). A regression test was added
+  0.5961), confirming construction-time weight initialization is unseeded
+  unless a `manual_seed` call precedes it (not necessarily OS-entropy-seeded
+  specifically - just not controlled by the per-run `seed` argument - this is
+  the precise, checkable claim; the entropy source itself was not verified).
+- **Fix attempted, then deliberately reverted before committing.** A first
+  attempt moved `torch.manual_seed(seed)` to immediately before each model's
+  construction in `src/experiments/final_evaluate.py` and
+  `src/experiments/cross_validate.py`. Re-checking this against the known
+  pattern (only baseline seed 0 differed, 19 of 20 neural runs matched the
+  committed result exactly) surfaced a second problem: in the *committed*
+  run, baseline seeds 1-9 and all 10 improved-model seeds got their initial
+  weights from whatever random state the *previous* model's training left
+  behind, not from `manual_seed(seed)` directly. Seeding before construction
+  changes this for every seed, not just seed 0's - confirmed directly
+  (`torch.manual_seed(0); TCNGRUBaseline()` then more random draws then an
+  unseeded `TCNGRUBaseline()` gives a different first-parameter sum than the
+  same construction preceded by `torch.manual_seed(1)`). Applying the fix
+  would therefore silently stop `final_evaluate.py` at its current commit
+  from reproducing 19 of the 20 already-reported numbers, not just the one
+  known-wrong one - breaking the "one command reproduces the main
+  comparison" claim and the appendix's commit-hash citation. **Decision:
+  the ordering is left exactly as it was** in `final_evaluate.py` and
+  `cross_validate.py` (a code comment there explains why, pointing back to
+  this entry). A regression test
   (`tests/test_training.py::test_model_construction_is_reproducible_only_if_seeded_before_init`)
-  that fails if this ordering regresses.
+  documents the underlying PyTorch behavior in isolation, without changing
+  either experiment script.
 - **Decision: the committed final test-set result is NOT rerun.** Rerunning
-  `final_evaluate.py` a fourth time now, even to pick up the fix, would mean
-  a third/fourth look at the test set, which this project's own one-time-
-  evaluation design exists to prevent. The committed second-run numbers
+  `final_evaluate.py` a fourth time now would mean a third/fourth look at
+  the test set, which this project's own one-time-evaluation design exists
+  to prevent, and would not even be reproducible against the current commit
+  for the reason above. The committed second-run numbers
   (`reports/final_test_result.json`, matching the git history already cited
   in the report) remain the official, reported result. The third run's own
   output is kept separately as `reports/final_test_result_repeat_check.json`
@@ -387,6 +406,13 @@ measurable from what we have.
   confusion-matrix/error analysis, built from seeds verified to match the
   committed run exactly (baseline seed 0 excluded from any such illustrative
   analysis, since it is the one seed known not to match).
+- **Implication for the cross-validation stage's own lambda choice:** the
+  same unseeded-first-model pattern applies to `cross_validate.py`'s very
+  first model (baseline fold 0 of the first CV run). $\lambda=0.5$ beat
+  $\lambda=0.1$ by only about 0.001 mean validation Macro F1 - a margin
+  small enough that it could plausibly be within what a single uncontrolled
+  starting point could move, so this selection should be read as "the best
+  of three tried options under this budget," not as a precise ranking.
 - **Practical implication for the report's own claims:** "the gain also just
   clears both models' own individual seed SDs" (an interpretive claim added
   earlier the same day) does not hold up under the repeat run (baseline

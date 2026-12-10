@@ -14,14 +14,18 @@ from src.training import (
 
 
 def test_model_construction_is_reproducible_only_if_seeded_before_init():
-    """Regression test for a real bug found during the final evaluation
-    (reports/plan-changes.md, 2026-12-10): nn.Module weight init reads the
-    global RNG at construction time. Calling torch.manual_seed(seed) only
-    inside train_baseline_final/train_improved_final (after model
-    construction) left the very first model built in a process with
-    non-reproducible initial weights. The caller must seed before
-    constructing the model, as final_evaluate.py and cross_validate.py now
-    do."""
+    """Documents a real, found-and-root-caused issue (reports/plan-changes.md,
+    2026-12-10): nn.Module weight init reads the global RNG at construction
+    time, so torch.manual_seed(seed) only controls a model's initial weights
+    if called before construction, not if called only inside
+    train_baseline_final/train_improved_final (after construction, as
+    final_evaluate.py and cross_validate.py still do - deliberately left
+    unchanged there, since seeding before construction would change every
+    seed's initial weights, not just the one known-affected seed, and would
+    silently break reproducibility of the already-committed, already-reported
+    final_test_result.json). This test only demonstrates the underlying
+    PyTorch behavior in isolation, as a guard against the ordering mistake
+    being reintroduced anywhere construction order is seed-sensitive."""
     torch.manual_seed(0)
     model_a = TCNGRUBaseline()
     torch.manual_seed(0)
