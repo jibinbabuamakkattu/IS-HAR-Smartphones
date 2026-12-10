@@ -1,5 +1,5 @@
 {
-  "description": "Frozen final-evaluation configuration, committed before the 2947-window test set is touched by any model. Every value here was selected using only the training-subject cross-validation stage (reports/cv_baseline_result.json, reports/cv_improved_result.json, reports/svm_grid_search_result.json). The final-evaluation script refuses to run unless this exact file is present and unchanged.",
+  "description": "Frozen final-evaluation configuration, committed before the second, corrected evaluation on the 2947-window test set (see revision_note below: the test set had already been evaluated once, under the first-freeze config this one supersedes, before this file was committed). Every value here was selected using only the training-subject cross-validation stage (reports/cv_baseline_result.json, reports/cv_improved_result.json, reports/svm_grid_search_result.json). The final-evaluation script refuses to run unless this exact file is present and unchanged.",
   "svm": {
     "C": 100.0,
     "gamma": 0.0001,

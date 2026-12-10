@@ -503,3 +503,17 @@ measurable from what we have.
   baseline + 304.9 min improved), confirming it genuinely was comparable in
   scale to the second pass, not merely assumed to be. This real figure
   replaces the "not separately profiled" estimate in the report.
+
+## 2026-12-10 (frozen_config.json's own description corrected)
+
+- `reports/frozen_config.json`'s `description` field claimed it was
+  "committed before the 2947-window test set is touched by any model" -
+  an overclaim: this is the *second* freeze (its own `revision_note` field
+  says so, superseding a first freeze with `lambda=0.1`), and the test set
+  had already been evaluated once, under that first freeze, before this
+  file was committed. Corrected to name this explicitly and point to
+  `revision_note`. Only the `description` string changed; every functional
+  value (`C`, `gamma`, `lambda`, `epochs`, `seeds`) is untouched, so this
+  does not affect `final_evaluate.py`'s integrity check or any reported
+  result - it corrects what the file claims about its own history, not
+  what it configures.
