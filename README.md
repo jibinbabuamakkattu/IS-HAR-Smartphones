@@ -71,8 +71,9 @@ results on it, and both given a real, executed focused test in this implementati
 | 2 | TCN-GRU on raw 9-channel windows | Raja Sekaran et al. 2024, PLOS ONE, DOI 10.1371/journal.pone.0304655 (documented reproducible approximation - no public code) | Done - test accuracy 91.19% +/- 0.66% (10 seeds) |
 | 3 | TCN-GRU + auxiliary Sitting/Standing head | Our proposed improvement, traced to the weakness above | Done - meets the pre-registered success rule (Joint Sitting/Standing Recall +0.9pp, no Macro F1 cost) |
 
-All three models are evaluated on the identical official 2947-window test set, once
-each model/setting was frozen (`reports/frozen_config.json`).
+All three models are evaluated on the identical official 2947-window test set. The
+test set was evaluated three times in total; see the note below and
+`reports/plan-changes.md` for the full history and its documented limitations.
 
 ## Results
 
@@ -138,13 +139,16 @@ python -m src.experiments.make_readme_tables        # regenerates this README's 
   and the SVM result matched the committed numbers exactly, bit for bit.
 - GroupKFold (group = subject) for every validation step within the 21 training
   subjects; never a random window-level split for model selection.
-- Final test set evaluated three times, all after all models/hyperparameters were
-  frozen and committed - the first run failed the pre-registered success rule, the
-  second (after two disclosed, training-data-justified fixes) passed it and is the
-  official, committed result. A third, predictions-only rerun happened later purely to
-  get per-window predictions for error-analysis tables; it changed no decision and is
-  the run that surfaced the model-seeding finding below. All three results are kept
-  and disclosed; see `reports/plan-changes.md`.
+- Final test set evaluated three times. The first evaluation (settings frozen and
+  committed beforehand) exposed unexpectedly weak performance and prompted two
+  corrections, justified using only training-subject validation data and published
+  literature, not the test set's labels or predictions. The corrected configuration
+  was frozen and committed before the second evaluation, which passed the
+  pre-registered success rule and is the official, reported result. A third,
+  predictions-only rerun happened later purely to get per-window predictions for
+  error-analysis tables; it changed no decision and is the run that surfaced the
+  model-seeding finding below. All three results are kept and disclosed, with this
+  as a documented limitation on test-set isolation; see `reports/plan-changes.md`.
 - Dependencies pinned to exact installed versions in `requirements.txt`.
 - AI-assisted work record maintained in `reports/ai-use-log.md` and
   `reports/plan-changes.md` (updated as implementation happened, not reconstructed).
@@ -157,7 +161,7 @@ src/models/        SVM, TCN-GRU baseline, TCN-GRU improved
 src/training.py    shared training loops (CV-stage and final-stage variants)
 src/evaluate.py    shared metrics, used identically by all three models
 src/experiments/   grid search, leakage test, cross-validation, final evaluation
-tests/             29 pytest tests: shapes, leakage, metric correctness, causality,
+tests/             30 pytest tests: shapes, leakage, metric correctness, causality,
                    auxiliary-loss masking, normalization, training loop behavior
 reports/           real results, decision log, AI-use log, frozen config
 data/              NOT checked in - see data/README.md for acquisition instructions
