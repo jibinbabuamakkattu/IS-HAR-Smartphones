@@ -12,10 +12,11 @@
     "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
   },
   "tcn_gru_improved": {
-    "lambda": 0.1,
+    "lambda": 0.5,
     "epochs": 4,
-    "selected_from": "reports/cv_improved_result.json (lambda with highest mean validation Macro F1; median best epoch across its 5 folds)",
+    "selected_from": "reports/cv_improved_result.json (lambda with highest mean validation Macro F1; median best epoch across its 5 folds; rerun 2026-12-10 with input normalization + smoothed epoch selection)",
     "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
   },
-  "seed_count_decision": "reports/plan-changes.md, 2026-12-09 entry"
+  "seed_count_decision": "reports/plan-changes.md, 2026-12-09 entry",
+  "revision_note": "Superseded values from the first freeze (2026-12-09): lambda was 0.1, not 0.5. Changed because the CV stage was rerun after adding per-channel input normalization and smoothed epoch selection (reports/plan-changes.md, 2026-12-10 entries). Epoch counts (4) and SVM settings were unchanged by the rerun."
 }
