@@ -1,4 +1,4 @@
-"""Phase 4 (colloquium §5 step 4-5): the one-time final evaluation on the
+"""Phase 4 (colloquium section 5 step 4-5): the one-time final evaluation on the
 2947-window test set. Every value used here (SVM's C/gamma, each neural
 model's epoch count, lambda, and the seed list) comes from
 reports/frozen_config.json, which was committed before this script ever ran -
@@ -180,7 +180,7 @@ def main():
                                    float(np.std(paired_macro_f1_diff, ddof=1))],
     }
 
-    # Colloquium §4.2 pre-registered success rule, applied exactly as written:
+    # Colloquium section 4.2 pre-registered success rule, applied exactly as written:
     # R_joint gain must exceed run-to-run (seed) variation, and Macro F1 must
     # not drop by more than 0.5 percentage points.
     r_joint_gain_mean, r_joint_gain_sd = out["paired_comparison"]["r_joint_diff_mean_sd"]

@@ -1,5 +1,5 @@
 """Focused test of Challenge A (dependence between observations / subject
-leakage), per colloquium §2.3 and the Final Exam's "focused test of the
+leakage), per colloquium section 2.3 and the Final Exam's "focused test of the
 dataset challenge" requirement.
 
 Runs cross-validation twice, within the 21 training subjects only (no
@@ -10,7 +10,7 @@ test-set access needed), for BOTH the SVM and the TCN-GRU baseline:
 
 The accuracy gap between the two is direct, executed evidence of how much a
 naive split would have inflated the score, caused by the dataset's 50%
-window overlap and repeated-subject movement patterns (colloquium §2.3,
+window overlap and repeated-subject movement patterns (colloquium section 2.3,
 Challenge A). Run on both model types (reviewed and requested: confirm the
 effect isn't an SVM-specific artifact) to show it affects the neural model
 too, not only the classical one.

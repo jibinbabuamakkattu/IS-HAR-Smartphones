@@ -39,12 +39,12 @@ def model_comparison_table():
         f"{pct(svm['accuracy'])} & {svm['macro_f1']:.4f} & {svm['r_joint']:.4f} \\\\",
         r"TCN-GRU baseline (mean $\pm$ SD, 10 seeds) & "
         f"{pct(base['accuracy_mean_sd'][0])} $\\pm$ {pct(base['accuracy_mean_sd'][1])} & "
-        f"{base['macro_f1_mean_sd'][0]:.4f} $\\pm$ {pct(base['macro_f1_mean_sd'][1])} & "
-        f"{base['r_joint_mean_sd'][0]:.4f} $\\pm$ {pct(base['r_joint_mean_sd'][1])} \\\\",
+        f"{base['macro_f1_mean_sd'][0]:.4f} $\\pm$ {base['macro_f1_mean_sd'][1]:.4f} & "
+        f"{base['r_joint_mean_sd'][0]:.4f} $\\pm$ {base['r_joint_mean_sd'][1]:.4f} \\\\",
         r"TCN-GRU improved (mean $\pm$ SD, 10 seeds) & "
         f"{pct(imp['accuracy_mean_sd'][0])} $\\pm$ {pct(imp['accuracy_mean_sd'][1])} & "
-        f"{imp['macro_f1_mean_sd'][0]:.4f} $\\pm$ {pct(imp['macro_f1_mean_sd'][1])} & "
-        f"{imp['r_joint_mean_sd'][0]:.4f} $\\pm$ {pct(imp['r_joint_mean_sd'][1])} \\\\",
+        f"{imp['macro_f1_mean_sd'][0]:.4f} $\\pm$ {imp['macro_f1_mean_sd'][1]:.4f} & "
+        f"{imp['r_joint_mean_sd'][0]:.4f} $\\pm$ {imp['r_joint_mean_sd'][1]:.4f} \\\\",
     ]
     (TABLE_DIR / "model_comparison.tex").write_text("\n".join(lines) + "\n")
 
@@ -75,9 +75,11 @@ def leakage_table():
 
 def repeat_check_table():
     """The repeat run (reports/final_test_result_repeat_check.json) that
-    surfaced the model-seeding finding - reported here as an extra,
-    independent reproducibility check on the pre-registered success rule
-    itself, not as a replacement for the committed result."""
+    surfaced the model-seeding finding. NOT an independent replication: 19 of
+    20 neural runs plus the SVM are bit-identical to the committed result by
+    construction. Reports the pre-registered success rule recomputed with
+    only baseline seed 0's differing value substituted in - a sensitivity
+    check on that one seed, not a second independent run of the experiment."""
     path = REPORTS / "final_test_result_repeat_check.json"
     if not path.exists():
         return

@@ -1,4 +1,4 @@
-"""Shared training loop for both TCN-GRU models (colloquium §4.1.1, §5):
+"""Shared training loop for both TCN-GRU models (colloquium section 4.1.1, section 5):
 Adam, initial lr 0.001, ReduceLROnPlateau on validation loss (patience 3,
 min lr 0.0001), batch size 32, cross-entropy loss. Used by both the
 cross-validation stage and the final seed-repeated retrain stage, so every
@@ -34,7 +34,7 @@ class TrainingHistory:
 
     def best_epoch_by_val_loss(self) -> int:
         """1-indexed epoch with the lowest validation loss - the
-        ModelCheckpoint rule from colloquium §5."""
+        ModelCheckpoint rule from colloquium section 5."""
         losses = [rec.val_loss for rec in self.epochs]
         return int(np.argmin(losses)) + 1
 
@@ -114,7 +114,7 @@ def train_baseline(model: nn.Module, train_raw, train_labels, val_raw, val_label
 
 def train_baseline_final(model: nn.Module, train_raw, train_labels,
                           n_epochs: int, seed: int) -> None:
-    """Final-stage retrain (colloquium §5 step 4): all 21 training subjects,
+    """Final-stage retrain (colloquium section 5 step 4): all 21 training subjects,
     no held-out validation slice, so no ReduceLROnPlateau (the epoch count
     was already chosen by the CV stage - there is nothing left for a
     validation-based scheduler to decide, and this keeps the test set

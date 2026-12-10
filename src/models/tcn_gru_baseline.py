@@ -1,4 +1,4 @@
-"""TCN-GRU reproduction of Raja Sekaran et al. (2024), per colloquium §4.1.1.
+"""TCN-GRU reproduction of Raja Sekaran et al. (2024), per colloquium section 4.1.1.
 
 Architecture (from the paper's Table 2, reproduced from the description, not
 their code - they did not publish it):
@@ -57,7 +57,7 @@ class CausalResidualBlock(nn.Module):
 
 
 class TCNBlock(nn.Module):
-    """The "one TCN block" of colloquium §4.1.1: a stack of causal residual
+    """The "one TCN block" of colloquium section 4.1.1: a stack of causal residual
     sub-blocks, one per dilation rate."""
 
     def __init__(self, in_channels: int, filters: int, dilations=DILATIONS):
@@ -99,7 +99,7 @@ class TCNGRUBackbone(nn.Module):
 
 
 class TCNGRUBaseline(nn.Module):
-    """The published model exactly as described (colloquium §4.1.1), single
+    """The published model exactly as described (colloquium section 4.1.1), single
     six-class softmax head. Returns raw logits; use nn.CrossEntropyLoss
     (which applies log-softmax internally) rather than a separate softmax."""
 

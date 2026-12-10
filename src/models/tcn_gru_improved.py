@@ -1,4 +1,4 @@
-"""Improved TCN-GRU (colloquium §4.2): same backbone as the baseline, plus a
+"""Improved TCN-GRU (colloquium section 4.2): same backbone as the baseline, plus a
 small auxiliary head that only predicts Sitting-vs-Standing. Both heads share
 the TCN+GRU feature extractor; only the final decision layer is duplicated.
 At inference time only the six-class head is used.
@@ -31,7 +31,7 @@ class TCNGRUImproved(nn.Module):
 def posture_targets(six_class_labels_zero_indexed: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
     """Map six-class (0-indexed, 0..5) labels to a binary Sitting/Standing
     target and a mask selecting which windows are actually Sitting or
-    Standing (colloquium §4.2: the posture loss is computed only on those
+    Standing (colloquium section 4.2: the posture loss is computed only on those
     windows, not all six activities)."""
     sitting_idx = SITTING_LABEL - 1
     standing_idx = STANDING_LABEL - 1
@@ -43,7 +43,7 @@ def posture_targets(six_class_labels_zero_indexed: torch.Tensor) -> tuple[torch.
 
 def combined_loss(six_class_logits: torch.Tensor, posture_logits: torch.Tensor,
                    labels_zero_indexed: torch.Tensor, lam: float) -> torch.Tensor:
-    """L_total = L_six-class + lambda * L_posture (colloquium §4.2),
+    """L_total = L_six-class + lambda * L_posture (colloquium section 4.2),
     L_posture computed only over Sitting/Standing windows."""
     six_class_loss_fn = nn.CrossEntropyLoss()
     six_class_loss = six_class_loss_fn(six_class_logits, labels_zero_indexed)

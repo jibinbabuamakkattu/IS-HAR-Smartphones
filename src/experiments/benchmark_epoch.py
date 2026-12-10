@@ -1,7 +1,7 @@
 """Time one real training epoch of the TCN-GRU baseline on the full 7352-
 window training set, on this laptop's CPU. Used to turn the colloquium's
 qualitative "CPU-only should be feasible" claim into an actual compute
-budget (plan §Phase 0 item 5).
+budget (plan section Phase 0 item 5).
 
 Usage:
     python -m src.experiments.benchmark_epoch
@@ -51,7 +51,7 @@ def main():
 
     # compute budget: 5 baseline CV folds + 15 improved-model CV runs (3
     # lambda values x 5 folds) = 20 runs, up to 100 epochs each (a ceiling,
-    # not a target - colloquium §5 selects the median best epoch, usually
+    # not a target - colloquium section 5 selects the median best epoch, usually
     # well under 100); plus the final retrain stage (2 models x N seeds).
     cv_runs = 20
     max_epochs = 100
@@ -62,7 +62,7 @@ def main():
     print(f"One epoch: {elapsed:.2f} s")
     print(f"CV stage worst case (20 runs x 100 epochs, no early stopping): {cv_ceiling_hours:.1f} h")
     print("(Real time will be much lower: training uses a validation-loss plateau "
-          "LR schedule and the median best epoch is picked per colloquium §5, "
+          "LR schedule and the median best epoch is picked per colloquium section 5, "
           "not a flat 100 every run. This is a ceiling, not an estimate.)")
 
 

@@ -1,4 +1,4 @@
-"""Checks on the TCN-GRU reproduction (colloquium §4.1.1) before trusting any
+"""Checks on the TCN-GRU reproduction (colloquium section 4.1.1) before trusting any
 training run: parameter count near the paper's ~180k, causality of the TCN
 (a future timestep must not affect an earlier timestep's output), and that
 training actually reduces loss on a small subset."""
@@ -17,7 +17,7 @@ def test_parameter_count_close_to_paper():
     # exact layer-by-layer numbers.
     assert 150_000 <= n_params <= 210_000, (
         f"Parameter count {n_params} is far from the paper's ~180k - re-check "
-        "the architecture reading in colloquium §4.1.1 before training."
+        "the architecture reading in colloquium section 4.1.1 before training."
     )
 
 

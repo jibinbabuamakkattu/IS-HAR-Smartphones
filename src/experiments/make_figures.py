@@ -96,7 +96,7 @@ def model_comparison():
         for i, v in enumerate(vals):
             ax.text(i, v + 1.2, f"{v:.1f}", ha="center", fontsize=9, color=INK)
     axes[0].set_ylabel("Percent")
-    fig.suptitle("Final test-set comparison (SVM: single run; TCN-GRU: mean ± SD, 10 seeds)")
+    fig.suptitle("Final test-set comparison (SVM: single run; TCN-GRU: mean +/- SD, 10 seeds)")
     fig.tight_layout()
     fig.savefig(FIG_DIR / "model_comparison.png", dpi=160)
     plt.close(fig)

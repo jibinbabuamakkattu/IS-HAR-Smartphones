@@ -1,4 +1,4 @@
-"""Cross-validation stage (colloquium §5): subject-grouped 5-fold GroupKFold
+"""Cross-validation stage (colloquium section 5): subject-grouped 5-fold GroupKFold
 over the 21 training subjects, used only to select the improved model's
 lambda and a reasonable epoch count for each model - never to produce the
 reported test-set number (that happens once, in Phase 4, after this stage

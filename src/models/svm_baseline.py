@@ -1,4 +1,4 @@
-"""SVM reference solution (colloquium §4.1.2): Anguita-style one-vs-all RBF
+"""SVM reference solution (colloquium section 4.1.2): Anguita-style one-vs-all RBF
 SVM on the 561 precomputed features. StandardScaler + SVC in one Pipeline so
 scaling is always fit on training data only.
 """
@@ -39,7 +39,7 @@ def grouped_grid_search(X: np.ndarray, y: np.ndarray, subjects: np.ndarray,
                           macro_f1_fn, n_folds: int = N_FOLDS) -> GridSearchResult:
     """GroupKFold CV grid search, grouped by subject so no person's windows
     cross between a fold's train and validation side (same protocol as the
-    neural models, colloquium §5)."""
+    neural models, colloquium section 5)."""
     gkf = GroupKFold(n_splits=n_folds)
     all_results = []
     best = None

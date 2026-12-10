@@ -1,4 +1,4 @@
-"""Checks on the improved model (colloquium §4.2): the posture loss must be
+"""Checks on the improved model (colloquium section 4.2): the posture loss must be
 computed only on windows whose true label is Sitting or Standing - zero
 contribution from any other window."""
 

@@ -49,7 +49,7 @@ def test_macro_f1_matches_sklearn():
 
 
 def test_anguita_standing_worked_example():
-    """Colloquium §6.2: TP=518, FP=57, FN=14 for Standing -> precision ~0.901,
+    """Colloquium section 6.2: TP=518, FP=57, FN=14 for Standing -> precision ~0.901,
     recall ~0.974. Reconstruct a label array with exactly these counts."""
     standing, sitting = 5, 4
     other = 1  # any non-Sitting/Standing label used as a stand-in "other activity"

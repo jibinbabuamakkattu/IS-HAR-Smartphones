@@ -1,4 +1,4 @@
-"""Shared metric code, used identically for every model (colloquium §6).
+"""Shared metric code, used identically for every model (colloquium section 6).
 
 Keeping this in one module is the point: every model's reported number goes
 through the same formula, so comparisons are fair.
@@ -43,7 +43,7 @@ def macro_f1(y_true: np.ndarray, y_pred: np.ndarray) -> float:
 
 
 def joint_sitting_standing_recall(y_true: np.ndarray, y_pred: np.ndarray) -> float:
-    """R_joint from colloquium §4.2: correct Sitting+Standing windows over all
+    """R_joint from colloquium section 4.2: correct Sitting+Standing windows over all
     actual Sitting+Standing windows. Mislabeling Sitting<->Standing counts as
     wrong (not pooled into one binary class)."""
     sitting, standing = 4, 5

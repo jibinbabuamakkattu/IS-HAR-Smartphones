@@ -1,4 +1,4 @@
-"""Executed checks against the colloquium's verified dataset audit (§2.1)."""
+"""Executed checks against the colloquium's verified dataset audit (section 2.1)."""
 
 import numpy as np
 
