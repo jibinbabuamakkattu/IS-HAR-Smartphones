@@ -97,6 +97,11 @@ def main():
     baseline_runs = []
     baseline_preds = []
     for seed in base_cfg["seeds"]:
+        # Seed before constructing the model: nn.Module weight init reads the
+        # global RNG at construction time, so seeding only inside
+        # train_baseline_final (after construction) leaves the very first
+        # model built in a process with non-reproducible initial weights.
+        torch.manual_seed(seed)
         model = TCNGRUBaseline()
         train_baseline_final(model, train_raw_norm, train.labels,
                               n_epochs=base_cfg["epochs"], seed=seed)
@@ -118,6 +123,7 @@ def main():
     improved_runs = []
     improved_preds = []
     for seed in imp_cfg["seeds"]:
+        torch.manual_seed(seed)
         model = TCNGRUImproved()
         train_improved_final(model, train_raw_norm, train.labels,
                               n_epochs=imp_cfg["epochs"], seed=seed, lam=imp_cfg["lambda"])

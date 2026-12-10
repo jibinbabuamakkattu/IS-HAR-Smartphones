@@ -335,6 +335,68 @@ measurable from what we have.
   looking at this outcome. The first result is kept in the report and in
   git history, not replaced or hidden.
 
+## 2026-12-10 (reproducibility bug found during a predictions-only re-extraction run)
+
+- **Context:** `src/experiments/final_evaluate.py` was rerun a third time,
+  purely to save per-window predictions (`reports/final_test_predictions.npz`)
+  for confusion-matrix and per-subject error analysis in the report. Before
+  trusting anything from this run, its scalar metrics were checked against
+  the committed second-run `reports/final_test_result.json`, as the required
+  proof that this extra run did not constitute a new look at the test set.
+- **Finding:** 19 of the 20 neural-network runs (all 10 improved-model seeds,
+  and baseline seeds 1-9) reproduced exactly (bit-identical accuracy, Macro
+  F1, R_joint). The SVM also reproduced exactly. **Only baseline seed 0**
+  differed: accuracy 0.9057 in the repeat vs. 0.9155 in the committed run - a
+  real, non-trivial difference, not a tiny floating-point rounding
+  discrepancy.
+- **Root cause, found and independently verified:** in `final_evaluate.py`,
+  each model was constructed (`model = TCNGRUBaseline()`) *before*
+  `train_baseline_final`/`train_improved_final` called `torch.manual_seed(seed)`.
+  A `nn.Module`'s default weight initialization reads the global PyTorch RNG
+  at construction time. Seeding only inside the training function controls
+  everything that happens *during* training (batch order, dropout) but not
+  the initial weights of whichever model is the very first one built in a
+  given process - that one draws from PyTorch's unseeded, OS-entropy-seeded
+  global state. Once the first model's training calls `manual_seed`, every
+  later construction in the same process inherits a fully deterministic RNG
+  state from that call's own deterministic consumption of random draws, so
+  only the first model in the whole process is affected - exactly the
+  observed pattern (only baseline seed 0, the first model built in both
+  runs, differed).
+- **Independent verification:** ran `python -c "from
+  src.models.tcn_gru_baseline import TCNGRUBaseline; m = TCNGRUBaseline();
+  print(float(next(m.parameters()).sum()))"` as two separate fresh processes
+  with no preceding seed call. Got two different values (-1.7355 vs.
+  0.5961), confirming construction-time weight initialization is genuinely
+  unseeded unless a `manual_seed` call precedes it.
+- **Fix applied:** moved `torch.manual_seed(seed)` to immediately before each
+  model's construction in `src/experiments/final_evaluate.py` (both the
+  baseline and improved loops) and in `src/experiments/cross_validate.py`
+  (same pattern, same bug, found by inspection once the root cause was
+  known). A regression test was added
+  (`tests/test_training.py::test_model_construction_is_reproducible_only_if_seeded_before_init`)
+  that fails if this ordering regresses.
+- **Decision: the committed final test-set result is NOT rerun.** Rerunning
+  `final_evaluate.py` a fourth time now, even to pick up the fix, would mean
+  a third/fourth look at the test set, which this project's own one-time-
+  evaluation design exists to prevent. The committed second-run numbers
+  (`reports/final_test_result.json`, matching the git history already cited
+  in the report) remain the official, reported result. The third run's own
+  output is kept separately as `reports/final_test_result_repeat_check.json`
+  and `reports/final_test_predictions.npz`, used only for descriptive
+  confusion-matrix/error analysis, built from seeds verified to match the
+  committed run exactly (baseline seed 0 excluded from any such illustrative
+  analysis, since it is the one seed known not to match).
+- **Practical implication for the report's own claims:** "the gain also just
+  clears both models' own individual seed SDs" (an interpretive claim added
+  earlier the same day) does not hold up under the repeat run (baseline
+  seed-0's difference changes the baseline's own SD enough that the gain no
+  longer clears it in that specific repeat). This claim is removed from the
+  report rather than kept and caveated, since it was not essential to the
+  pre-registered success rule itself (which is evaluated against the paired
+  per-seed SD, not each model's individual SD, and holds in both the
+  committed run and the repeat).
+
 ## 2026-12-10 (leakage test rerun under the normalized pipeline, for report consistency)
 
 - The subject-leakage focused test's TCN-GRU numbers

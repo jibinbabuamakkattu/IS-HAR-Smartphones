@@ -45,11 +45,94 @@ reconstructed afterward.
   mistakes above happened because an initial description was included before being
   checked against the primary document.
 
+## Implementation stage (2026-12-07 to 2026-12-10)
+
+Full, dated detail (every proposal, decision, and reason) is in
+`reports/plan-changes.md`; this section summarizes the most important real
+prompts and requests, and the AI-generated errors caught during this stage.
+Quoted student requests below are verbatim, from the actual conversation.
+
+- **Process correction, raised by the student mid-implementation:** after
+  several implementation choices (SVM grid width, leakage-test scope, CV
+  seed strategy) had been made by the AI assistant and only reported
+  afterward, the student asked: *"but since you doing everything, isnt it
+  against the requirements that i shared."* This was a direct, correct
+  challenge - the assignment requires the student's own decisions, not an
+  AI making them and reporting results. From that point on, the AI
+  assistant surfaced real implementation decisions with options and
+  reasoning *before* acting, and the student chose, with reasons recorded
+  for each (full list in `reports/plan-changes.md`).
+
+- **Request declined, for honesty reasons:** the student initially asked
+  the AI assistant to *"intentionally create a wrong suggestion and then
+  correct it for documentation"* to manufacture AI-use-record material.
+  The AI assistant declined, citing this project's own anti-fabrication
+  rule and the assignment's own rule against fabricated evidence, and
+  proposed recording genuine mistakes and decisions as they actually
+  happened instead. The student accepted this alternative.
+
+- **Request for improvement, with an explicit boundary agreed on both
+  sides:** after the first final test-set evaluation failed the
+  pre-registered success rule, the student asked the AI assistant to
+  *"ultrathink about this and find a way to get improved results... check
+  other relevant publications."* The AI assistant's response, agreed with
+  the student before any code changed: this could not mean repeatedly
+  re-tuning against the test set until a better number appeared, since
+  that is exactly the optimistic-bias risk the project's frozen-config
+  design exists to prevent. What followed was a single, disclosed,
+  literature-and-training-data-motivated correction (input normalization
+  and epoch-selection smoothing), not an open-ended search for a better
+  score.
+
+- **Hypotheses requested and logged:** following the student's instruction
+  *"log all these with atleast 2-3 hypothesis for why our action failed,
+  because we need to record everything in the report,"* four candidate
+  technical explanations for the first run's failure were recorded in
+  `reports/plan-changes.md` as interpretation, not fact, with the two best
+  supported by the actual numbers flagged as such.
+
+### AI-generated errors caught during implementation, independently verified
+
+1. **Missing input normalization (a real implementation gap).** The raw
+   9-channel input was fed into both TCN-GRU models with no scaling at
+   all, while the SVM's 561 features already received `StandardScaler` -
+   an inconsistency the AI assistant introduced and did not catch while
+   writing the original model/data code. Caught only after the first
+   final test-set evaluation reproduced the TCN-GRU far below its
+   published range. Verified by: inspecting the training-subject
+   cross-validation data (unstable epoch selection across folds),
+   confirming the fix as standard practice by fetching and quoting the
+   actual source paper directly (Mandal, arXiv 2602.06523, Section IV-B:
+   "All features are z-score normalized per channel using training set
+   statistics"), and a before/after comparison of two full final
+   evaluation runs.
+2. **Noisy single-epoch checkpoint selection.** The AI-written epoch
+   selection rule (`TrainingHistory.best_epoch_by_val_loss`, literal
+   argmin) was shown by the CV stage's own fold data to be sensitive to a
+   single noisy validation-loss reading. Verified by constructing a
+   synthetic test case (`tests/test_training.py`) that demonstrates the
+   raw rule picks a noisy transient dip while a smoothed version correctly
+   picks the genuinely stable low region.
+3. **Unverified citation, caught before it entered the report.** While
+   writing the Final Exam report, a second normalization citation (a PMC
+   article, originally added from a web-search snippet without being
+   fetched and read directly) was checked by fetching the actual paper. It
+   turned out to be the wrong paper entirely - a different primary
+   dataset, a 6-channel secondary UCI-HAR check, and no input-
+   standardization claim at all. Dropped before citing it anywhere.
+   Verified by: fetching and reading the actual paper text, not trusting
+   the search snippet.
+4. **Config-integrity check compared against the wrong git reference.**
+   The script meant to prove the final evaluation's settings were frozen
+   before the test set was touched (`final_evaluate.py`) compared the
+   working tree to the git *index* (`git diff --quiet --`), not to `HEAD`
+   - a staged-but-uncommitted edit to the frozen config would have passed
+   this check silently, undermining the exact guarantee the check exists
+   to provide. Caught during a review of the report draft against the
+   actual code; fixed to compare against `HEAD` and to record the
+   verified commit hash in the output.
+
 ## Notes
 
-- This log will be extended during implementation with accepted/rejected code
-  suggestions and executed-test evidence, per the Final Examination's AI-use
-  record requirement (at least two genuine AI-generated errors or unsupported
-  claims, independently checked).
 - Entries describe what actually happened; nothing here is invented to satisfy
   the requirement.

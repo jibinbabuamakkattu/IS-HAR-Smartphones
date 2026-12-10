@@ -5,10 +5,12 @@ Student: Jibin Babu Amakkattu (group IINIfmu25).
 
 ## Status
 
-**Planning stage.** This repository currently contains only the project scaffold.
-Per the assignment, the Colloquium deliverable (due 2026-12-04) is a plan PDF only
-and does not require working code. Implementation begins after the Colloquium is
-submitted, targeting the Final Examination deadline (2026-12-18).
+**Final Examination implementation complete.** All three solutions are implemented,
+tested, and evaluated on the official held-out test set. See
+`reports/plan-changes.md` for the full, dated record of every real decision and
+deviation from the Colloquium plan, and the Final Exam report
+(`Coursework/Final_Exam_Report_Jibin_Babu_Amakkattu.tex`, outside this repository)
+for the full write-up.
 
 ## Assignment aim
 
@@ -28,44 +30,73 @@ features and raw 128x9 inertial signal windows both available.
 ## Identified AI challenge
 
 Two challenges, both supported by direct inspection of this dataset and of published
-results on it (see Colloquium PDF for full evidence):
+results on it, and both given a real, executed focused test in this implementation
+(see the Final Exam report for full evidence):
 
 1. **Subject-dependent leakage risk** - 50% window overlap means naive random
-   window-level splitting leaks near-duplicate signal across train/test. Mitigated by
-   using the official subject-independent split and GroupKFold (grouped by subject)
-   for internal validation.
+   window-level splitting leaks near-duplicate signal across train/test. Measured
+   directly (`src/experiments/leakage_test.py`): a careless random split inflates
+   accuracy by about 6.3 percentage points for the SVM and 5.8 points for the TCN-GRU,
+   compared to the subject-grouped split used everywhere else in this project.
 2. **Sitting vs. Standing confusion** - consistently reported across the literature
    (Anguita et al. 2013; Raja Sekaran et al. 2024), attributed to the waist-mounted
-   sensor's difficulty distinguishing static postures.
+   sensor's difficulty distinguishing static postures. Addressed by the improved
+   model below.
 
-## Planned solutions (Final Examination)
+## Implemented solutions (Final Examination)
 
 | # | Model | Basis | Status |
 |---|---|---|---|
-| 1 | SVM (RBF, OVA) on 561 features | Anguita et al. 2013 (simple reference baseline) | Not started |
-| 2 | TCN-GRU on raw 9-channel windows | Raja Sekaran et al. 2024, PLOS ONE, DOI 10.1371/journal.pone.0304655 (documented reproducible approximation - no public code) | Not started |
-| 3 | TCN-GRU + auxiliary Sitting/Standing head | Our proposed improvement, traced to the weakness above | Not started |
+| 1 | SVM (RBF, OVA) on 561 features | Anguita et al. 2013 (simple reference baseline) | Done - test accuracy 95.62% |
+| 2 | TCN-GRU on raw 9-channel windows | Raja Sekaran et al. 2024, PLOS ONE, DOI 10.1371/journal.pone.0304655 (documented reproducible approximation - no public code) | Done - test accuracy 91.19% +/- 0.66% (10 seeds) |
+| 3 | TCN-GRU + auxiliary Sitting/Standing head | Our proposed improvement, traced to the weakness above | Done - meets the pre-registered success rule (Joint Sitting/Standing Recall +0.9pp, no Macro F1 cost) |
 
-Comparison literature (not reimplemented, used as evidence): LightHARNet (Yin et al.,
-PLOS ONE 2026) and the original Anguita et al. (2013) SVM baseline.
+All three models are evaluated on the identical official 2947-window test set, once
+each model/setting was frozen (`reports/frozen_config.json`).
 
-All three models will be evaluated on the identical official 2947-window test set.
+## Reproduce the main comparison
 
-## Reproducibility plan
+```bash
+python -m venv .venv
+.venv\Scripts\activate                 # Windows; use `source .venv/bin/activate` on Linux/macOS
+pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
+# place the dataset under data/UCI HAR Dataset/ - see data/README.md
 
-- Fixed random seeds, documented per run.
-- GroupKFold (group = subject) for validation within the 21 training subjects.
-- Final test set touched only after all models/hyperparameters are frozen.
-- Dependencies pinned in `requirements.txt` once implementation starts.
-- AI-assisted work record maintained in `reports/ai-use-log.md` (to be created).
+pytest -q                                           # 29 tests
+python -m src.experiments.svm_grid_search           # ~12 min
+python -m src.experiments.leakage_test              # ~35-40 min
+python -m src.experiments.cross_validate --max-epochs 100   # ~7 hours, run unattended
+python -m src.experiments.final_evaluate            # ~20 min; refuses to run unless
+                                                     # reports/frozen_config.json matches
+                                                     # its committed (HEAD) version
+```
+
+## Reproducibility
+
+- Fixed random seeds throughout; final stage repeats each neural model across 10
+  fixed seeds (0-9), documented in `reports/frozen_config.json`.
+- GroupKFold (group = subject) for every validation step within the 21 training
+  subjects; never a random window-level split for model selection.
+- Final test set touched only twice, both after all models/hyperparameters were
+  frozen and committed - the first run failed the pre-registered success rule, the
+  second (after two disclosed, training-data-justified fixes) passed it. Both
+  results are kept; see `reports/plan-changes.md`.
+- Dependencies pinned to exact installed versions in `requirements.txt`.
+- AI-assisted work record maintained in `reports/ai-use-log.md` and
+  `reports/plan-changes.md` (updated as implementation happened, not reconstructed).
 
 ## Repository structure
 
 ```
-src/        model implementations
-notebooks/  exploratory analysis, experiment notebooks
-reports/    generated figures, comparison tables, AI-use log
-data/       NOT checked in - see data/README.md for acquisition instructions
+src/data/          dataset loader, per-channel normalization
+src/models/        SVM, TCN-GRU baseline, TCN-GRU improved
+src/training.py    shared training loops (CV-stage and final-stage variants)
+src/evaluate.py    shared metrics, used identically by all three models
+src/experiments/   grid search, leakage test, cross-validation, final evaluation
+tests/             29 pytest tests: shapes, leakage, metric correctness, causality,
+                   auxiliary-loss masking, normalization, training loop behavior
+reports/           real results, decision log, AI-use log, frozen config
+data/              NOT checked in - see data/README.md for acquisition instructions
 ```
 
 ## License

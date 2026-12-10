@@ -21,6 +21,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import torch
 from sklearn.model_selection import GroupKFold
 
 from src.data.load import load_har
@@ -50,6 +51,7 @@ def run_baseline_cv(train, max_epochs: int) -> dict:
         mean, std = fit_channel_stats(train.raw[tr_idx])
         train_raw = apply_channel_stats(train.raw[tr_idx], mean, std)
         val_raw = apply_channel_stats(train.raw[val_idx], mean, std)
+        torch.manual_seed(CV_SEED)
         model = TCNGRUBaseline()
         history = train_baseline(
             model, train_raw, train.labels[tr_idx],
@@ -86,6 +88,7 @@ def run_improved_cv(train, max_epochs: int) -> dict:
             mean, std = fit_channel_stats(train.raw[tr_idx])
             train_raw = apply_channel_stats(train.raw[tr_idx], mean, std)
             val_raw = apply_channel_stats(train.raw[val_idx], mean, std)
+            torch.manual_seed(CV_SEED)
             model = TCNGRUImproved()
             history = train_improved(
                 model, train_raw, train.labels[tr_idx],

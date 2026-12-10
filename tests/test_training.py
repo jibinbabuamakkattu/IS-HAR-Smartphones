@@ -3,6 +3,7 @@ real dataset - these just confirm the loop runs correctly and tracks what it
 claims to track, fast enough for every-commit testing)."""
 
 import numpy as np
+import torch
 
 from src.models.tcn_gru_baseline import TCNGRUBaseline
 from src.models.tcn_gru_improved import TCNGRUImproved
@@ -10,6 +11,33 @@ from src.training import (
     TrainingHistory, EpochRecord, train_baseline, train_improved,
     train_baseline_final, train_improved_final,
 )
+
+
+def test_model_construction_is_reproducible_only_if_seeded_before_init():
+    """Regression test for a real bug found during the final evaluation
+    (reports/plan-changes.md, 2026-12-10): nn.Module weight init reads the
+    global RNG at construction time. Calling torch.manual_seed(seed) only
+    inside train_baseline_final/train_improved_final (after model
+    construction) left the very first model built in a process with
+    non-reproducible initial weights. The caller must seed before
+    constructing the model, as final_evaluate.py and cross_validate.py now
+    do."""
+    torch.manual_seed(0)
+    model_a = TCNGRUBaseline()
+    torch.manual_seed(0)
+    model_b = TCNGRUBaseline()
+    for pa, pb in zip(model_a.parameters(), model_b.parameters()):
+        assert torch.equal(pa, pb)
+
+    torch.manual_seed(0)
+    model_c = TCNGRUBaseline()
+    torch.manual_seed(1)
+    model_d = TCNGRUBaseline()
+    mismatches = sum(
+        0 if torch.equal(pc, pd) else 1
+        for pc, pd in zip(model_c.parameters(), model_d.parameters())
+    )
+    assert mismatches > 0
 
 
 def _synthetic_split(n, seed=0):
