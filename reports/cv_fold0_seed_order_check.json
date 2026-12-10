@@ -1,0 +1,20 @@
+{
+  "committed_fold0": {
+    "best_epoch": 1,
+    "val_macro_f1_at_best": 0.837197636638649
+  },
+  "uncontrolled_rerun": {
+    "best_epoch": 1,
+    "val_macro_f1_at_best": 0.8718630711135642,
+    "val_loss_at_best": 0.36512312293052673,
+    "elapsed_seconds": 1244.6776542000007
+  },
+  "seed_controlled_rerun": {
+    "best_epoch": 1,
+    "val_macro_f1_at_best": 0.8819331719193947,
+    "val_loss_at_best": 0.24440251290798187,
+    "elapsed_seconds": 1290.8225619000004
+  },
+  "median_best_epoch_unchanged_under_seed_controlled_value": true,
+  "note": "uncontrolled_rerun is a second uncontrolled draw (first model built in this script's own process), not an alternative ground truth; it is reported only to show the committed fold 0 value is not robust to re-running unseeded. seed_controlled_rerun is the one run here with its initial weights actually set under CV_SEED, and is the basis for the median-unchanged claim."
+}
