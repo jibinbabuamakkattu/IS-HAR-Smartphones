@@ -30,6 +30,21 @@ def pct(x: float) -> str:
     return f"{x * 100:.2f}\\%"
 
 
+def _write_table(path: Path, macro: str, lines: list[str]) -> None:
+    r"""Writes the table's rows as a macro definition, not a bare row
+    fragment: `\input`-ing table rows directly into an open `tabular`
+    reliably breaks (`Misplaced \noalign`, `Extra }, or forgotten $`), even
+    for a single trivial row with no special characters - confirmed with a
+    minimal pdflatex reproduction (2026-12-10). The reliable fix is to read
+    the file with `\input` OUTSIDE any alignment (the report does this once,
+    near the top) and reference the resulting macro inside the tabular."""
+    body = "\n".join(lines)
+    path.write_text(
+        f"\\providecommand{{\\{macro}}}{{}}\n"
+        f"\\renewcommand{{\\{macro}}}{{%\n{body}%\n}}"
+    )
+
+
 def model_comparison_table():
     d = json.loads((REPORTS / "final_test_result.json").read_text())
     svm, base, imp = d["svm"], d["tcn_gru_baseline"], d["tcn_gru_improved"]
@@ -46,7 +61,7 @@ def model_comparison_table():
         f"{imp['macro_f1_mean_sd'][0]:.4f} $\\pm$ {imp['macro_f1_mean_sd'][1]:.4f} & "
         f"{imp['r_joint_mean_sd'][0]:.4f} $\\pm$ {imp['r_joint_mean_sd'][1]:.4f} \\\\",
     ]
-    (TABLE_DIR / "model_comparison.tex").write_text("\n".join(lines) + "\n")
+    _write_table(TABLE_DIR / "model_comparison.tex", "modelcomparisonrows", lines)
 
 
 def paired_comparison_table():
@@ -59,7 +74,7 @@ def paired_comparison_table():
         r"Seed-to-seed SD of the difference & "
         f"${p['r_joint_diff_mean_sd'][1]:.4f}$ & ${p['macro_f1_diff_mean_sd'][1]:.4f}$ \\\\",
     ]
-    (TABLE_DIR / "paired_comparison.tex").write_text("\n".join(lines) + "\n")
+    _write_table(TABLE_DIR / "paired_comparison.tex", "pairedcomparisonrows", lines)
 
 
 def leakage_table():
@@ -70,7 +85,7 @@ def leakage_table():
         grp_acc = d[key]["subject_grouped_kfold"]["mean_accuracy"]
         gap_pp = (rand_acc - grp_acc) * 100
         rows.append(f"{label} & {pct(rand_acc)} & {pct(grp_acc)} & {gap_pp:.2f} pp \\\\")
-    (TABLE_DIR / "leakage_gap.tex").write_text("\n".join(rows) + "\n")
+    _write_table(TABLE_DIR / "leakage_gap.tex", "leakagegaprows", rows)
 
 
 def repeat_check_table():
@@ -92,7 +107,7 @@ def repeat_check_table():
         f"Macro F1 change (mean) & ${p['macro_f1_diff_mean_sd'][0]:+.4f}$ (${p['macro_f1_diff_mean_sd'][0]*100:+.2f}$ pp) \\\\",
         f"Seeds with a positive $R_{{\\text{{joint}}}}$ gain & {pos} of {n} \\\\",
     ]
-    (TABLE_DIR / "repeat_check.tex").write_text("\n".join(lines) + "\n")
+    _write_table(TABLE_DIR / "repeat_check.tex", "repeatcheckrows", lines)
 
 
 def sitting_standing_cells_table():
@@ -147,7 +162,7 @@ def sitting_standing_cells_table():
         f"Total Sitting/Standing errors & {bm:.1f} $\\pm$ {bs:.1f} & {im:.1f} $\\pm$ {is_:.1f} & "
         f"${dmean:+.1f} \\pm {dsd:.1f}$ & {n_lower}/{n} \\\\"
     )
-    (TABLE_DIR / "sitting_standing_cells.tex").write_text("\n".join(rows) + "\n")
+    _write_table(TABLE_DIR / "sitting_standing_cells.tex", "sittingstandingcellsrows", rows)
 
 
 def per_subject_accuracy_table():
@@ -183,7 +198,7 @@ def per_subject_accuracy_table():
             f"{pct(np.mean(imp_accs))} & ${diff_mean*100:+.2f}\\% \\pm {diff_sd*100:.2f}\\%$ & "
             f"{n_worse}/{n} \\\\"
         )
-    (TABLE_DIR / "per_subject_accuracy.tex").write_text("\n".join(rows) + "\n")
+    _write_table(TABLE_DIR / "per_subject_accuracy.tex", "persubjectaccuracyrows", rows)
 
 
 def main():
