@@ -117,8 +117,10 @@ def train_baseline_final(model: nn.Module, train_raw, train_labels,
     """Final-stage retrain (colloquium section 5 step 4): all 21 training subjects,
     no held-out validation slice, so no ReduceLROnPlateau (the epoch count
     was already chosen by the CV stage - there is nothing left for a
-    validation-based scheduler to decide, and this keeps the test set
-    completely unseen until the one evaluation pass after training)."""
+    validation-based scheduler to decide). This function uses only the
+    training subjects; see reports/plan-changes.md and the Final Exam
+    report's Sections 2 and 3.5 for the test-set evaluation history and its
+    documented limitations."""
     torch.manual_seed(seed)
     generator = torch.Generator().manual_seed(seed)
 
