@@ -406,14 +406,47 @@ measurable from what we have.
   confusion-matrix/error analysis, built from seeds verified to match the
   committed run exactly (baseline seed 0 excluded from any such illustrative
   analysis, since it is the one seed known not to match).
-- **Implication for the cross-validation stage's own lambda choice.** The
-  same unseeded-first-model pattern applies to `cross_validate.py`, affecting
+- **Implication for the cross-validation stage's own lambda choice -
+  checked, not just flagged (2026-12-10, later the same day).** The same
+  unseeded-first-model pattern applies to `cross_validate.py`, affecting
   only the very first model built in whichever process ran the corrected
   (second) CV pass - almost certainly the baseline's fold 0, since the
-  baseline runs before the lambda search in `main()`. No log or timestamp
-  was checked to confirm whether that pass ran as one uninterrupted process
-  or more than one, so this is noted as a plausible but unverified detail,
-  not a confirmed fact. What matters for the lambda comparison is that
+  baseline runs before the lambda search in `main()`. Two things were
+  checked directly, closing what was previously only a flagged, unverified
+  risk:
+  1. **Was it one continuous process?** `reports/cv_baseline_result.json`'s
+     file-write timestamp (2026-12-10 01:59:19.673) was compared against
+     `reports/cv_improved_result.json`'s write timestamp (07:28:02.351)
+     minus its own measured total elapsed time (5.4785 h = 5:28:42.7): the
+     two values agree to within 0.012 seconds. A gap that small between two
+     separately launched processes would be implausible; this confirms the
+     corrected CV pass ran as one uninterrupted process, so only the very
+     first model built in it (baseline fold 0) is affected - every
+     subsequent model, including all 15 lambda-search runs, inherited fully
+     reproducible (if not individually seed-controlled) initial weights.
+  2. **Would baseline fold 0's selected epoch change under correct
+     seeding?** `src/experiments/check_cv_fold0_seed_order.py` reruns fold 0
+     with `torch.manual_seed(CV_SEED)` moved before model construction - the
+     one genuinely seed-controlled version of this run - and finds
+     `best_epoch=1`, exactly matching the committed value. The median of
+     `1, 4, 7, 6, 4` is therefore confirmed unchanged
+     (`reports/cv_fold0_seed_order_check.json`). A second, unseeded rerun of
+     the same fold (replicating the committed run's actual construction
+     order) landed on `best_epoch=1` this time and `best_epoch=7` in an
+     earlier exploratory attempt - two different outcomes from two
+     "uncontrolled" attempts, which is itself direct evidence the bug is
+     real, not just theoretical; it simply happens not to have changed the
+     median in this case. Val Macro F1 at the selected epoch differs
+     slightly under the corrected seeding (0.882 vs. the committed run's
+     0.837), but that value was never used for any decision - only the
+     epoch index was, and it did not move.
+
+  `cross_validate.py` and `src/training.py` are left unmodified, for the
+  same reason as `final_evaluate.py`: seeding before construction would
+  change every fold's initial weights, not just fold 0's, silently breaking
+  reproducibility of the already-reported CV numbers.
+
+  What matters for the lambda comparison is that
   within whichever single process actually produced the reported numbers,
   every model built after the first one still has fully reproducible (if not
   literally seed-controlled) initial weights relative to each other. The
@@ -455,3 +488,18 @@ measurable from what we have.
   gap size shifted somewhat, which is expected since normalization changes
   how the model trains, but the conclusion (careless splitting inflates
   scores) is unchanged.
+
+## 2026-12-10 (first CV pass's real duration recovered from git history)
+
+- The report previously described the first (2026-12-09, unnormalized) CV
+  pass's duration only as "not separately profiled, but of comparable
+  scale" to the second (7.26 h) pass, since its result files had already
+  been overwritten by the corrected rerun. Its `elapsed_seconds` fields are
+  still recoverable from git history, since the overwritten version was
+  itself committed first: `git show 9245648e:reports/cv_baseline_result.json`
+  and `git show 9245648e:reports/cv_improved_result.json` (commit
+  "Add real cross-validation results: baseline epoch selection and lambda
+  search") give a real, measured total of 408.5 minutes (6.81 h: 103.7 min
+  baseline + 304.9 min improved), confirming it genuinely was comparable in
+  scale to the second pass, not merely assumed to be. This real figure
+  replaces the "not separately profiled" estimate in the report.
