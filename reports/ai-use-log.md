@@ -64,19 +64,25 @@ Quoted student requests below are verbatim, from the actual conversation.
   for each (full list in `reports/plan-changes.md`).
 
 - **Request declined, for honesty reasons:** the student initially asked
-  the AI assistant to *"intentionally create a wrong suggestion and then
-  correct it for documentation"* to manufacture AI-use-record material.
-  The AI assistant declined, citing this project's own anti-fabrication
-  rule and the assignment's own rule against fabricated evidence, and
-  proposed recording genuine mistakes and decisions as they actually
-  happened instead. The student accepted this alternative.
+  the AI assistant to, verbatim, *"intentionally create a wrong
+  suggestion and then correct it for dcoumentation like i asked to. i
+  need atleast 3-4 such case where we correct things."* to manufacture
+  AI-use-record material. The AI assistant declined, citing this
+  project's own anti-fabrication rule and the assignment's own rule
+  against fabricated evidence, and proposed recording genuine mistakes
+  and decisions as they actually happened instead. The student accepted
+  this alternative, verbatim: *"great- so regarding the step ins of
+  mistkes- record it as we dicussed with each other, reviewed and then
+  made those corrections. its okay."*
 
 - **Request for improvement, with an explicit boundary agreed on both
   sides:** after the first final test-set evaluation failed the
-  pre-registered success rule, the student asked the AI assistant to
-  *"ultrathink about this and find a way to get improved results... check
-  other relevant publications."* The AI assistant's response, agreed with
-  the student before any code changed: this could not mean repeatedly
+  pre-registered success rule, the student asked the AI assistant,
+  verbatim, *"ultrathink about this and find a way to get imporoved
+  results, we need to find a way- if needed check other relevant
+  publications or papers to get an idea and present. then lets discuss
+  the best approach."* The AI assistant's response, agreed with the
+  student before any code changed: this could not mean repeatedly
   re-tuning against the test set until a better number appeared, since
   that is exactly the optimistic-bias risk the project's frozen-config
   design exists to prevent. What followed was a single, disclosed,
@@ -84,9 +90,10 @@ Quoted student requests below are verbatim, from the actual conversation.
   and epoch-selection smoothing), not an open-ended search for a better
   score.
 
-- **Hypotheses requested and logged:** following the student's instruction
-  *"log all these with atleast 2-3 hypothesis for why our action failed,
-  because we need to record everything in the report,"* four candidate
+- **Hypotheses requested and logged:** following the student's verbatim
+  instruction *"log all these with atleast 2-3 hypothesis for why our
+  action failed, because we need to record everything in the report,"*
+  four candidate
   technical explanations for the first run's failure were recorded in
   `reports/plan-changes.md` as interpretation, not fact, with the two best
   supported by the actual numbers flagged as such.

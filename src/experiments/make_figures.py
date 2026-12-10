@@ -139,16 +139,27 @@ def confusion_matrices():
     d = np.load(preds_path)
     y_true = d["test_labels"]
     labels = sorted(ACTIVITY_NAMES)
-    names = [ACTIVITY_NAMES[l][:4].title() for l in labels]
+    short_names = {
+        "WALKING": "Walk", "WALKING_UPSTAIRS": "Walk-Up", "WALKING_DOWNSTAIRS": "Walk-Dn",
+        "SITTING": "Sit", "STANDING": "Stand", "LAYING": "Lay",
+    }
+    names = [short_names[ACTIVITY_NAMES[l]] for l in labels]
 
-    # Use the predictions from seed 0 as the representative run for each
-    # neural model (any single seed is a valid, already-evaluated model;
-    # seed 0 is simply the first in the fixed list) - purely descriptive,
-    # does not affect any reported mean/SD number.
+    # Use seed 1's predictions as the representative run for each neural
+    # model. This predictions file came from a third, repeat run of
+    # final_evaluate.py; its scalar metrics were checked seed-by-seed
+    # against the committed final_test_result.json, and baseline seed 0 was
+    # the one seed that did not reproduce exactly (a real bug, documented in
+    # reports/plan-changes.md: model construction happened before seeding,
+    # so the very first model built in a process got non-reproducible
+    # initial weights - since fixed). Seed 1 (and every other seed) matched
+    # exactly for both models, so it is used here as a verified, genuinely
+    # representative single run - purely descriptive, does not affect any
+    # reported mean/SD number.
     specs = [
         ("svm", d["svm_pred"], "SVM"),
-        ("baseline", d["baseline_preds"][0], "TCN-GRU baseline (seed 0)"),
-        ("improved", d["improved_preds"][0], "TCN-GRU improved (seed 0)"),
+        ("baseline", d["baseline_preds"][1], "TCN-GRU baseline (seed 1)"),
+        ("improved", d["improved_preds"][1], "TCN-GRU improved (seed 1)"),
     ]
 
     for key, y_pred, title in specs:
