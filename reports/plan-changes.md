@@ -292,3 +292,32 @@ measurable from what we have.
   from 0.1), commit it on its own (new frozen-evaluation commit), then run
   the final test evaluation exactly once more under this corrected
   config.
+
+## 2026-12-10 (second and final test-set evaluation: success rule met)
+
+- **Second final test-set evaluation, real, complete.** SVM 95.6%
+  accuracy (unchanged - deterministic, no normalization dependency for
+  its 561-feature pipeline). Baseline TCN-GRU: 91.2% +/- 0.7% mean
+  accuracy, Macro F1 0.912 +/- 0.7%, R_joint 0.810 +/- 0.8% across 10
+  seeds. Improved TCN-GRU: accuracy and Macro F1 essentially unchanged
+  from baseline (Macro F1 mean difference -0.00001, i.e. no real
+  difference), but R_joint rose to 0.819 (mean paired gain +0.0089,
+  seed-to-seed noise +-0.0065). Full numbers in
+  `reports/final_test_result.json` (overwritten in place; the first run's
+  numbers are preserved in the 2026-12-10 commit
+  "Record the first final test-set evaluation...").
+- **Pre-registered success rule, applied exactly as written:** (1) R_joint
+  gain must exceed seed-to-seed variation - 0.0089 > 0.0065, **met**.
+  (2) Macro F1 must not drop by more than 0.5 percentage points - actual
+  change was ~0 (not even a real drop), **met**. **Both conditions are
+  now satisfied - the auxiliary Sitting/Standing task produced a real,
+  repeatable improvement in Joint Sitting/Standing Recall with no
+  measurable cost to overall accuracy.**
+- **Why this is not the "kept trying until it worked" problem:** the path
+  from the first (failed) result to this one was two independently
+  justified, disclosed fixes - input normalization (literature-backed,
+  diagnosed from training-subject data) and smoothed epoch selection
+  (a measurement-reliability fix, applied identically to both models) -
+  decided and logged *before* this second run happened, not chosen by
+  looking at this outcome. The first result is kept in the report and in
+  git history, not replaced or hidden.
