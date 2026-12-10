@@ -217,7 +217,7 @@ definitions, error analysis, and interpretation of every table and figure
 are in that report; this page gives direct access to the same results from
 within the repository.
 
-## Model comparison (executed, final test set)
+## Model comparison (final test set)
 
 {model_comparison_md()}
 
@@ -274,7 +274,7 @@ def main():
         )
     block = (
         f"{START}\n\n"
-        "### Model comparison (executed, final test set)\n\n"
+        "### Model comparison (final test set)\n\n"
         f"{model_comparison_md()}\n\n"
         "### Paired per-seed comparison (improved vs. baseline, same 10 seeds)\n\n"
         f"{paired_comparison_md()}\n\n"

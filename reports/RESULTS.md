@@ -8,7 +8,7 @@ definitions, error analysis, and interpretation of every table and figure
 are in that report; this page gives direct access to the same results from
 within the repository.
 
-## Model comparison (executed, final test set)
+## Model comparison (final test set)
 
 | Model | Accuracy | Macro F1 | R_joint |
 |---|---|---|---|
