@@ -321,3 +321,22 @@ measurable from what we have.
   decided and logged *before* this second run happened, not chosen by
   looking at this outcome. The first result is kept in the report and in
   git history, not replaced or hidden.
+
+## 2026-12-10 (leakage test rerun under the normalized pipeline, for report consistency)
+
+- The subject-leakage focused test's TCN-GRU numbers
+  (`reports/leakage_test_result.json`) were last produced on 2026-12-08,
+  before the input-normalization fix. Before writing the Final Exam
+  report, this was flagged to the student as a version mismatch (the same
+  code change affects this test's TCN-GRU runs too). Student's decision:
+  **rerun it**, so every number in the report comes from the same, current
+  code version, rather than labeling two different pipeline versions in
+  the same document.
+- **New result:** SVM unchanged (98.71% random vs 92.41% grouped, 6.30pp
+  gap - its 561-feature pipeline does not use the raw-signal normalization
+  fix). TCN-GRU: random 97.40% vs grouped 91.57%, gap **5.83pp**
+  (previously 4.33pp under the unnormalized pipeline). The leakage effect
+  is still clearly present and still affects both model types - the exact
+  gap size shifted somewhat, which is expected since normalization changes
+  how the model trains, but the conclusion (careless splitting inflates
+  scores) is unchanged.
