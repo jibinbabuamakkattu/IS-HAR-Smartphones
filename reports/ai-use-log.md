@@ -56,7 +56,7 @@ Quoted student requests below are verbatim, from the actual conversation.
   several implementation choices (SVM grid width, leakage-test scope, CV
   seed strategy) had been made by the AI assistant and only reported
   afterward, the student asked: *"but since you doing everything, isnt it
-  against the requirements that i shared."* This was a direct, correct
+  against the requirements that i shared"*. This was a direct, correct
   challenge - the assignment requires the student's own decisions, not an
   AI making them and reporting results. From that point on, the AI
   assistant surfaced real implementation decisions with options and
@@ -73,7 +73,7 @@ Quoted student requests below are verbatim, from the actual conversation.
   and decisions as they actually happened instead. The student accepted
   this alternative, verbatim: *"great- so regarding the step ins of
   mistkes- record it as we dicussed with each other, reviewed and then
-  made those corrections. its okay."*
+  made those corrections. its okay"*
 
 - **Request for improvement, with an explicit boundary agreed on both
   sides:** after the first final test-set evaluation failed the
@@ -90,10 +90,10 @@ Quoted student requests below are verbatim, from the actual conversation.
   and epoch-selection smoothing), not an open-ended search for a better
   score.
 
-- **Hypotheses requested and logged:** following the student's verbatim
-  instruction *"log all these with atleast 2-3 hypothesis for why our
-  action failed, because we need to record everything in the report,"*
-  four candidate
+- **Hypotheses requested and logged:** the student's verbatim instruction
+  was *"log all these with atleast 2-3 hypothesis for why our action
+  failed, because we need to record everything in the report. and then
+  implement the refinemenet too. why waste time."* Four candidate
   technical explanations for the first run's failure were recorded in
   `reports/plan-changes.md` as interpretation, not fact, with the two best
   supported by the actual numbers flagged as such.

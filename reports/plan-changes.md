@@ -406,13 +406,27 @@ measurable from what we have.
   confusion-matrix/error analysis, built from seeds verified to match the
   committed run exactly (baseline seed 0 excluded from any such illustrative
   analysis, since it is the one seed known not to match).
-- **Implication for the cross-validation stage's own lambda choice:** the
-  same unseeded-first-model pattern applies to `cross_validate.py`'s very
-  first model (baseline fold 0 of the first CV run). $\lambda=0.5$ beat
-  $\lambda=0.1$ by only about 0.001 mean validation Macro F1 - a margin
-  small enough that it could plausibly be within what a single uncontrolled
-  starting point could move, so this selection should be read as "the best
-  of three tried options under this budget," not as a precise ranking.
+- **Implication for the cross-validation stage's own lambda choice.** The
+  same unseeded-first-model pattern applies to `cross_validate.py`, affecting
+  only the very first model built in whichever process ran the corrected
+  (second) CV pass - almost certainly the baseline's fold 0, since the
+  baseline runs before the lambda search in `main()`. No log or timestamp
+  was checked to confirm whether that pass ran as one uninterrupted process
+  or more than one, so this is noted as a plausible but unverified detail,
+  not a confirmed fact. What matters for the lambda comparison is that
+  within whichever single process actually produced the reported numbers,
+  every model built after the first one still has fully reproducible (if not
+  literally seed-controlled) initial weights relative to each other. The
+  real limitation is simpler: `cross_validate.py` uses one
+  fixed `CV_SEED` throughout, with no repeated seeds for the lambda search
+  itself - unlike the final stage's 10-seed comparison, this is a single run
+  per lambda value, not a replicated one. lambda=0.5 beat lambda=0.1 by only
+  about 0.001 mean validation Macro F1 (0.918 vs. 0.917), a margin far
+  smaller than the final stage's own observed seed-to-seed Macro F1 spread
+  (roughly 0.005-0.007). A single-run comparison this close cannot be read as
+  a reliable ranking; lambda=0.5 is "the value this one run happened to score
+  highest," not a demonstrated best choice. This caveat is carried into the
+  report rather than treated as a settled ranking.
 - **Practical implication for the report's own claims:** "the gain also just
   clears both models' own individual seed SDs" (an interpretive claim added
   earlier the same day) does not hold up under the repeat run (baseline

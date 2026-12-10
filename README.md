@@ -75,12 +75,23 @@ python -m src.experiments.final_evaluate            # ~20 min; refuses to run un
 
 - Fixed random seeds throughout; final stage repeats each neural model across 10
   fixed seeds (0-9), documented in `reports/frozen_config.json`.
+- **Known caveat (reports/plan-changes.md, 2026-12-10):** a model's initial weights
+  come from PyTorch's global random state at construction time, not directly from its
+  own seed argument. Every model after the first one built in a process still gets
+  fully reproducible (if seed-independent) initial weights from the previous model's
+  own seeded training; only the very first model built in a process does not. At
+  commit `81247ef`, this affects exactly one of the 20 reported final-stage neural
+  runs (TCN-GRU baseline, seed 0) - confirmed by a repeat run whose other 19 results
+  and the SVM result matched the committed numbers exactly, bit for bit.
 - GroupKFold (group = subject) for every validation step within the 21 training
   subjects; never a random window-level split for model selection.
-- Final test set touched only twice, both after all models/hyperparameters were
+- Final test set evaluated three times, all after all models/hyperparameters were
   frozen and committed - the first run failed the pre-registered success rule, the
-  second (after two disclosed, training-data-justified fixes) passed it. Both
-  results are kept; see `reports/plan-changes.md`.
+  second (after two disclosed, training-data-justified fixes) passed it and is the
+  official, committed result. A third, predictions-only rerun happened later purely to
+  get per-window predictions for error-analysis tables; it changed no decision and is
+  the run that surfaced the model-seeding finding below. All three results are kept
+  and disclosed; see `reports/plan-changes.md`.
 - Dependencies pinned to exact installed versions in `requirements.txt`.
 - AI-assisted work record maintained in `reports/ai-use-log.md` and
   `reports/plan-changes.md` (updated as implementation happened, not reconstructed).

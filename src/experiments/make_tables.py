@@ -73,6 +73,26 @@ def leakage_table():
     (TABLE_DIR / "leakage_gap.tex").write_text("\n".join(rows) + "\n")
 
 
+def repeat_check_table():
+    """The repeat run (reports/final_test_result_repeat_check.json) that
+    surfaced the model-seeding finding - reported here as an extra,
+    independent reproducibility check on the pre-registered success rule
+    itself, not as a replacement for the committed result."""
+    path = REPORTS / "final_test_result_repeat_check.json"
+    if not path.exists():
+        return
+    d = json.loads(path.read_text())
+    p = d["paired_comparison"]
+    pos = sum(1 for x in p["r_joint_diff_per_seed"] if x > 0)
+    n = len(p["r_joint_diff_per_seed"])
+    lines = [
+        f"$R_{{\\text{{joint}}}}$ gain (mean $\\pm$ SD) & ${p['r_joint_diff_mean_sd'][0]:+.4f} \\pm {p['r_joint_diff_mean_sd'][1]:.4f}$ \\\\",
+        f"Macro F1 change (mean) & ${p['macro_f1_diff_mean_sd'][0]:+.4f}$ (${p['macro_f1_diff_mean_sd'][0]*100:+.2f}$ pp) \\\\",
+        f"Seeds with a positive $R_{{\\text{{joint}}}}$ gain & {pos} of {n} \\\\",
+    ]
+    (TABLE_DIR / "repeat_check.tex").write_text("\n".join(lines) + "\n")
+
+
 def sitting_standing_cells_table():
     """Averaged over the 9 verified-matching seeds (not a single seed), per
     the independent-verification standard used everywhere else in this
@@ -98,6 +118,12 @@ def sitting_standing_cells_table():
         arr = np.array(vals, dtype=float)
         return arr.mean(), arr.std(ddof=1)
 
+    def paired_consistency(base_vals, imp_vals):
+        diffs = [i - b for b, i in zip(base_vals, imp_vals)]
+        arr = np.array(diffs, dtype=float)
+        n_lower = sum(1 for x in diffs if x < 0)
+        return arr.mean(), arr.std(ddof=1), n_lower, len(diffs)
+
     rows = []
     for label, base_vals, imp_vals in [
         ("Sitting$\\to$Standing", sit_stand_base, sit_stand_imp),
@@ -105,10 +131,20 @@ def sitting_standing_cells_table():
     ]:
         bm, bs = mean_sd(base_vals)
         im, is_ = mean_sd(imp_vals)
+        dmean, dsd, n_lower, n = paired_consistency(base_vals, imp_vals)
         rows.append(
             f"{label} & {bm:.1f} $\\pm$ {bs:.1f} & {im:.1f} $\\pm$ {is_:.1f} & "
-            f"{im - bm:+.1f} \\\\"
+            f"${dmean:+.1f} \\pm {dsd:.1f}$ & {n_lower}/{n} \\\\"
         )
+    total_base = [b + s for b, s in zip(sit_stand_base, stand_sit_base)]
+    total_imp = [b + s for b, s in zip(sit_stand_imp, stand_sit_imp)]
+    bm, bs = mean_sd(total_base)
+    im, is_ = mean_sd(total_imp)
+    dmean, dsd, n_lower, n = paired_consistency(total_base, total_imp)
+    rows.append(
+        f"Total Sitting/Standing errors & {bm:.1f} $\\pm$ {bs:.1f} & {im:.1f} $\\pm$ {is_:.1f} & "
+        f"${dmean:+.1f} \\pm {dsd:.1f}$ & {n_lower}/{n} \\\\"
+    )
     (TABLE_DIR / "sitting_standing_cells.tex").write_text("\n".join(rows) + "\n")
 
 
@@ -135,9 +171,15 @@ def per_subject_accuracy_table():
             (d["improved_preds"][imp_seeds.index(seed)][mask] == y_true[mask]).mean()
             for seed in VERIFIED_SEEDS
         ]
+        diffs = [i - b for b, i in zip(base_accs, imp_accs)]
+        n_worse = sum(1 for x in diffs if x < 0)
+        n = len(diffs)
+        diff_mean = np.mean(diffs)
+        diff_sd = np.std(diffs, ddof=1)
         rows.append(
             f"{s} & {pct(svm_acc)} & {pct(np.mean(base_accs))} & "
-            f"{pct(np.mean(imp_accs))} & {pct(np.mean(imp_accs) - np.mean(base_accs))} \\\\"
+            f"{pct(np.mean(imp_accs))} & ${diff_mean*100:+.2f}\\% \\pm {diff_sd*100:.2f}\\%$ & "
+            f"{n_worse}/{n} \\\\"
         )
     (TABLE_DIR / "per_subject_accuracy.tex").write_text("\n".join(rows) + "\n")
 
@@ -147,6 +189,7 @@ def main():
     model_comparison_table()
     paired_comparison_table()
     leakage_table()
+    repeat_check_table()
     sitting_standing_cells_table()
     per_subject_accuracy_table()
     print(f"Table fragments written to {TABLE_DIR}")

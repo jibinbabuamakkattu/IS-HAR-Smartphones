@@ -99,15 +99,20 @@ def main():
     for seed in base_cfg["seeds"]:
         # NOTE (reports/plan-changes.md, 2026-12-10): model construction here
         # happens before train_baseline_final's internal torch.manual_seed(seed)
-        # call, so initial weights are NOT controlled by `seed` except for
-        # whichever model is the very first one built in the process (a
-        # confirmed, root-caused bug). This ordering is deliberately left
-        # unchanged so that this exact commit continues to reproduce the
-        # already-committed, already-reported final_test_result.json numbers
-        # for 9 of 10 baseline seeds and all 10 improved seeds - reordering
-        # (seeding before construction) changes every seed's initial weights,
-        # not just the affected one, which would silently invalidate the cited
-        # commit's reproducibility instead of fixing it.
+        # call, so NO model's initial weights are controlled by its own `seed`
+        # argument. Every model after the first one in a given process run
+        # still gets *reproducible* (but seed-independent) initial weights,
+        # inherited deterministically from whatever random state the previous
+        # model's own manual_seed(seed')-driven training consumed. Only the
+        # very first model built in the whole process has truly
+        # non-reproducible initial weights (confirmed, root-caused bug). This
+        # ordering is deliberately left unchanged so that this exact commit
+        # continues to reproduce the already-committed, already-reported
+        # final_test_result.json numbers for 9 of 10 baseline seeds and all 10
+        # improved seeds - reordering (seeding before construction) changes
+        # every seed's initial weights, not just the affected one, which would
+        # silently invalidate the cited commit's reproducibility instead of
+        # fixing it.
         model = TCNGRUBaseline()
         train_baseline_final(model, train_raw_norm, train.labels,
                               n_epochs=base_cfg["epochs"], seed=seed)
