@@ -267,3 +267,28 @@ measurable from what we have.
 - The raw, unsmoothed `best_epoch_by_val_loss()` method is kept and still
   covered by its original test, in case the report needs to show the
   literal lowest-single-epoch number for comparison.
+
+## 2026-12-10 (second cross-validation run, with normalization + smoothed epoch selection)
+
+- **Real result, both fixes applied.** Baseline TCN-GRU: 5 folds, mean
+  validation Macro F1 ~0.912 (fold scores 0.837, 0.859, 0.991, 0.945,
+  0.928), median best (smoothed) epoch still **4**. Improved TCN-GRU
+  lambda search: lambda=0.1 mean ~0.917, lambda=0.5 mean ~0.918,
+  lambda=1.0 mean ~0.876 - **lambda=0.5 selected this time** (narrowly
+  ahead of 0.1), median best epoch still **4**. Full results in
+  `reports/cv_baseline_result.json` / `reports/cv_improved_result.json`
+  (overwritten in place; the exact prior numbers remain visible in git
+  history on the previous commit for comparison).
+- **Honest observation:** the selected epoch count came out the same (4)
+  as before the fixes, and per-fold variance is still visible (fold 0 at
+  epoch 1, fold 2 needing epoch 7/14). The normalization and smoothing
+  fixes were justified independently of this outcome (see the 2026-12-10
+  entries above) and are kept regardless of whether the final epoch count
+  changed - they were about training stability and measurement
+  reliability, not about forcing a particular epoch count.
+- Total CV time: 7.26 hours (within the ~7.3-hour worst-case budget
+  estimated in the very first plan-changes.md entry).
+- Next step: update `reports/frozen_config.json` to lambda=0.5 (changed
+  from 0.1), commit it on its own (new frozen-evaluation commit), then run
+  the final test evaluation exactly once more under this corrected
+  config.
