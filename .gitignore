@@ -16,5 +16,4 @@ venv/
 *.ckpt
 *.pt
 *.h5
-reports/figures/*.png
 !reports/.gitkeep
