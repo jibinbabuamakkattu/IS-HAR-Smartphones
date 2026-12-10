@@ -92,13 +92,16 @@ python -m venv .venv
 pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cpu
 # place the dataset under data/UCI HAR Dataset/ - see data/README.md
 
-pytest -q                                           # 29 tests
+pytest -q                                           # 30 tests
 python -m src.experiments.svm_grid_search           # ~12 min
 python -m src.experiments.leakage_test              # ~35-40 min
 python -m src.experiments.cross_validate --max-epochs 100   # ~7 hours, run unattended
 python -m src.experiments.final_evaluate            # ~20 min; refuses to run unless
                                                      # reports/frozen_config.json matches
                                                      # its committed (HEAD) version
+python -m src.experiments.make_tables               # regenerates reports/tables/*.tex
+python -m src.experiments.make_figures              # regenerates reports/figures/*.png
+python -m src.experiments.make_readme_tables        # regenerates this README's results tables
 ```
 
 ## Reproducibility
