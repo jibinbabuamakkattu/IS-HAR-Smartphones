@@ -32,17 +32,29 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_PATH = REPO_ROOT / "reports" / "frozen_config.json"
 
 
-def _check_frozen_config():
+def _check_frozen_config() -> str:
+    """Refuses to run unless the committed (HEAD) version of the frozen
+    config is exactly what's on disk - comparing against the git index
+    (the old `git diff --quiet --` with no revision) would miss a staged
+    but uncommitted edit. Returns the commit hash this run is verified
+    against, so the output JSON can record exactly what was checked."""
     if not CONFIG_PATH.exists():
         sys.exit(f"Refusing to run: {CONFIG_PATH} does not exist. "
                   "Freeze the final-evaluation config and commit it first.")
+    rel_path = str(CONFIG_PATH.relative_to(REPO_ROOT))
     result = subprocess.run(
-        ["git", "diff", "--quiet", "--", str(CONFIG_PATH.relative_to(REPO_ROOT))],
+        ["git", "diff", "--quiet", "HEAD", "--", rel_path],
         cwd=REPO_ROOT,
     )
     if result.returncode != 0:
-        sys.exit(f"Refusing to run: {CONFIG_PATH} has uncommitted changes. "
-                  "Commit (or revert) it before running the final evaluation.")
+        sys.exit(f"Refusing to run: {CONFIG_PATH} differs from HEAD (staged or "
+                  "unstaged changes). Commit (or revert) it before running the "
+                  "final evaluation.")
+    commit_hash = subprocess.run(
+        ["git", "log", "-1", "--format=%H", "--", rel_path],
+        cwd=REPO_ROOT, capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    return commit_hash
 
 
 def _eval_result_to_dict(result) -> dict:
@@ -54,7 +66,7 @@ def _eval_result_to_dict(result) -> dict:
 
 
 def main():
-    _check_frozen_config()
+    verified_commit = _check_frozen_config()
     config = json.loads(CONFIG_PATH.read_text())
 
     data_root = REPO_ROOT / "data" / "UCI HAR Dataset"
@@ -67,7 +79,8 @@ def main():
     train_raw_norm = apply_channel_stats(train.raw, channel_mean, channel_std)
     test_raw_norm = apply_channel_stats(test.raw, channel_mean, channel_std)
 
-    out = {}
+    out = {"frozen_config_commit_verified": verified_commit}
+    saved_preds = {"test_labels": test.labels, "test_subjects": test.subjects}
 
     # --- SVM: deterministic, single run ---
     svm_cfg = config["svm"]
@@ -75,12 +88,14 @@ def main():
     pipe.fit(train.features, train.labels)
     svm_pred = pipe.predict(test.features)
     out["svm"] = _eval_result_to_dict(evaluate(test.labels, svm_pred))
+    saved_preds["svm_pred"] = svm_pred
     print(f"[svm] accuracy={out['svm']['accuracy']:.4f} "
           f"macro_f1={out['svm']['macro_f1']:.4f} r_joint={out['svm']['r_joint']:.4f}")
 
     # --- Baseline TCN-GRU: one retrain per seed ---
     base_cfg = config["tcn_gru_baseline"]
     baseline_runs = []
+    baseline_preds = []
     for seed in base_cfg["seeds"]:
         model = TCNGRUBaseline()
         train_baseline_final(model, train_raw_norm, train.labels,
@@ -89,15 +104,19 @@ def main():
         with torch.no_grad():
             pred = (model(torch.tensor(test_raw_norm, dtype=torch.float32))
                     .argmax(dim=1) + 1).numpy()
+        baseline_preds.append(pred)
         result = _eval_result_to_dict(evaluate(test.labels, pred))
         result["seed"] = seed
         baseline_runs.append(result)
         print(f"[baseline seed={seed}] accuracy={result['accuracy']:.4f} "
               f"macro_f1={result['macro_f1']:.4f} r_joint={result['r_joint']:.4f}")
+    saved_preds["baseline_preds"] = np.stack(baseline_preds)  # (n_seeds, n_test_windows)
+    saved_preds["baseline_seeds"] = np.array(base_cfg["seeds"])
 
     # --- Improved TCN-GRU: one retrain per seed, same seed list ---
     imp_cfg = config["tcn_gru_improved"]
     improved_runs = []
+    improved_preds = []
     for seed in imp_cfg["seeds"]:
         model = TCNGRUImproved()
         train_improved_final(model, train_raw_norm, train.labels,
@@ -106,11 +125,14 @@ def main():
         with torch.no_grad():
             six_logits, _ = model(torch.tensor(test_raw_norm, dtype=torch.float32))
             pred = (six_logits.argmax(dim=1) + 1).numpy()
+        improved_preds.append(pred)
         result = _eval_result_to_dict(evaluate(test.labels, pred))
         result["seed"] = seed
         improved_runs.append(result)
         print(f"[improved seed={seed}] accuracy={result['accuracy']:.4f} "
               f"macro_f1={result['macro_f1']:.4f} r_joint={result['r_joint']:.4f}")
+    saved_preds["improved_preds"] = np.stack(improved_preds)
+    saved_preds["improved_seeds"] = np.array(imp_cfg["seeds"])
 
     def _mean_sd(runs, key):
         vals = np.array([r[key] for r in runs], dtype=float)
@@ -155,6 +177,10 @@ def main():
     out_path = REPO_ROOT / "reports" / "final_test_result.json"
     out_path.write_text(json.dumps(out, indent=2))
     print(f"\nWritten to {out_path}")
+
+    preds_path = REPO_ROOT / "reports" / "final_test_predictions.npz"
+    np.savez(preds_path, **saved_preds)
+    print(f"Written to {preds_path}")
 
 
 if __name__ == "__main__":

@@ -160,17 +160,30 @@ staged for the assignment - this is what actually happened).
   all - the SVM's 561 features get `StandardScaler`, but the raw signal
   path never got the equivalent treatment. A web search found that other
   published work training raw-signal deep models on this exact dataset
-  (the MicroBi-ConvLSTM preprint, UCI-HAR, 128-sample 50%-overlap
-  windows, 9 channels, subject-wise splits) explicitly z-score
-  standardizes each channel using training-set statistics before
-  training. The UCI raw signals are bounded to [-1,1] but not centered or
-  equally scaled across channels (body acceleration, total acceleration,
-  and gyroscope are physically different quantities), which can plausibly
-  destabilize training - consistent with what was actually observed in
-  the CV folds above.
-  (Sources checked 2026-12-10: MicroBi-ConvLSTM preprint,
-  https://arxiv.org/pdf/2602.06523; a CNN-LSTM UCI-HAR pipeline using
-  Gaussian standardization, https://pmc.ncbi.nlm.nih.gov/articles/PMC8073736.)
+  (Mandal, "MicroBi-ConvLSTM: An Ultra-Lightweight Efficient Model for
+  Human Activity Recognition on Resource Constrained Devices," arXiv
+  2602.06523, Section IV-B) explicitly states: "All features are
+  z-score normalized per channel using training set statistics," for
+  UCI-HAR among its benchmark datasets (Table II: UCI-HAR, 9 channels,
+  50 Hz, window 128). The UCI raw signals are bounded to [-1,1] but not
+  centered or equally scaled across channels (body acceleration, total
+  acceleration, and gyroscope are physically different quantities),
+  which can plausibly destabilize training - consistent with what was
+  actually observed in the CV folds above.
+  (Source verified 2026-12-10 by fetching the paper directly, not just a
+  search snippet: https://arxiv.org/abs/2602.06523 /
+  https://arxiv.org/html/2602.06523v3, Section IV-B. A second candidate
+  source found by the initial web search - a PMC article guessed to be
+  "a CNN-LSTM UCI-HAR pipeline using Gaussian standardization" - was
+  checked the same way and turned out to be the wrong paper: it is
+  Alemayoh, Lee & Okamoto, "New Sensor Data Structuring for Deeper
+  Feature Extraction in Human Activity Recognition," Sensors 2021,
+  21(8):2814 (PMC8073736), which evaluates its own iPhone IMU data as
+  the main dataset, uses UCI-HAR only as a secondary 6-channel check,
+  and never describes input standardization (its only "standardizing"
+  sentence is about an internal batch-normalization layer, not
+  preprocessing). Dropped as a citation; not used anywhere in the Final
+  Exam report.)
 
 - **AI proposal, reviewed with the student before any code changed:**
   add per-channel standardization (mean/std fit on training data only -
